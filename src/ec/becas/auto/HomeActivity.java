@@ -334,10 +334,11 @@ public final class HomeActivity extends Activity {
             return;
         }
         if (Apps.isProtected(a.component.getPackageName())) {
-            android.widget.Toast.makeText(getApplicationContext().createDisplayContext(getDisplayCompat()),
-                    a.label + " protege su video: aquí se verá en negro. "
-                    + (Mirror.deskShowing() ? "Ábrela en el navegador de la computadora." : "Mírala en el celular."),
-                    android.widget.Toast.LENGTH_LONG).show();
+            // abrirla solo dejaria la pantalla en negro con el sonido de fondo
+            toggle(false);
+            status(a.label + " protege su video y aquí saldría en negro.");
+            if (Mirror.deskShowing()) Escritorio.protectedApp(a.label, a.component.getPackageName());
+            return;
         }
         Mirror.openFromHome(this, a.component);
     }
@@ -502,10 +503,6 @@ public final class HomeActivity extends Activity {
         ImageView icon;
         TextView label;
         Apps.App of;
-    }
-
-    private android.view.Display getDisplayCompat() {
-        return getWindowManager().getDefaultDisplay(); // el de esta actividad
     }
 
     private int dp(float v) {

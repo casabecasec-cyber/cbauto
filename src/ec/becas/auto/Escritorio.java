@@ -94,6 +94,24 @@ public final class Escritorio extends Service {
         return pin;
     }
 
+    /** La computadora ofrece la web oficial del servicio, que alli si se ve. */
+    static void protectedApp(String name, String pkg) {
+        Escritorio e = running;
+        Session s = e == null ? null : e.session;
+        if (s == null) return;
+        String web = pkg.contains("disney") ? "https://www.disneyplus.com" : pkg.contains("netflix") ? "https://www.netflix.com"
+                : pkg.contains("avod") ? "https://www.primevideo.com" : pkg.contains("hbo") || pkg.contains("wbd") ? "https://www.hbomax.com"
+                : pkg.contains("crunchyroll") ? "https://www.crunchyroll.com" : pkg.contains("paramount") ? "https://www.paramountplus.com"
+                : pkg.contains("atve") ? "https://tv.apple.com" : "";
+        new Thread(() -> {
+            try {
+                s.say(new JSONObject().put("protegida", name).put("web", web));
+            } catch (IOException | org.json.JSONException x) {
+                s.close();
+            }
+        }, "becasauto-aviso").start();
+    }
+
     /** Avisa (en el hilo que sea) cuando algo de lo anterior cambia. */
     static void listen(Runnable r) {
         listener = r;
