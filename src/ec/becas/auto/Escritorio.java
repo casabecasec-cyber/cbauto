@@ -591,6 +591,7 @@ public final class Escritorio extends Service {
                     break;
                 case "clave":
                     sync();
+                    m.redraw(); // con la pantalla quieta no saldria ningun cuadro
                     break;
                 case "inicio":
                     m.openHome();

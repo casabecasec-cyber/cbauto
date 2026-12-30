@@ -417,6 +417,10 @@ public final class Mirror implements Touch.Sink, Shell.Listener {
         io.post(() -> call(s -> s.key(code)));
     }
 
+    void redraw() {
+        compositor.navPressed(-1);
+    }
+
     void deskText(String t) {
         io.post(() -> call(s -> s.text(t)));
     }
@@ -430,6 +434,11 @@ public final class Mirror implements Touch.Sink, Shell.Listener {
     static boolean openFromHome(Context c, ComponentName cn) {
         Mirror m = carShowing != null ? carShowing : deskShowing != null ? deskShowing : newest;
         if (m == null) return false;
+        if (Apps.isProtected(cn.getPackageName())) {
+            Apps.App a = Apps.find(c, cn);
+            if (!m.car) Escritorio.protectedApp(a == null ? "Esta app" : a.label, cn.getPackageName());
+            return false;
+        }
         if (m.car) Prefs.setLast(c, cn);
         Prefs.addOpen(c, cn);
         m.open(cn);

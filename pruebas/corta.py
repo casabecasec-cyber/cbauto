@@ -10,7 +10,7 @@ for _ in range(3):
     if 'Success' in r.stdout: break
     time.sleep(15)
 for p in ('ACCESS_FINE_LOCATION','ACCESS_COARSE_LOCATION','ACCESS_BACKGROUND_LOCATION','POST_NOTIFICATIONS'): sh(f'pm grant {P} android.permission.{p}')
-S=os.environ.get('SUAVE','0'); sh('setprop debug.becasauto.negro '+S); say('imita samsung',S)
+S=os.environ.get('SUAVE','0'); sh('setprop debug.becasauto.negro '+S); say('imita samsung',S); sh('setprop debug.becasauto.protegida com.google.android.deskclock')
 sh(B+'--ez animado false'); sh('settings put system screen_off_timeout 15000')
 sh('am start -n com.android.settings/.Settings'); time.sleep(5)
 sh(f'am start -n {P}/.MainActivity'); time.sleep(6)

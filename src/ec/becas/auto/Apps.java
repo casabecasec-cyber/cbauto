@@ -59,7 +59,20 @@ public final class Apps {
     private static final String[] PROTECTED = {"netflix", "disney", "amazon.avod", "com.hbo", "wbd.stream", "crunchyroll",
             "paramount", "com.cbs.app", "starz", "directvgo", "com.dtv", "apple.atve", "com.univision.vix"};
 
+    // solo las pruebas: setprop debug.becasauto.protegida <paquete>
+    private static final String PRETEND = pretend();
+
+    private static String pretend() {
+        try {
+            return (String) Class.forName("android.os.SystemProperties").getMethod("get", String.class)
+                    .invoke(null, "debug.becasauto.protegida");
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
     static boolean isProtected(String pkg) {
+        if (pkg.equals(PRETEND)) return true;
         String low = pkg.toLowerCase(java.util.Locale.ROOT);
         for (String s : PROTECTED) {
             if (low.contains(s)) return true;

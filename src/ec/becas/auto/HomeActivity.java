@@ -346,7 +346,7 @@ public final class HomeActivity extends Activity {
             toggle(false);
             boolean desk = Mirror.deskShowing();
             status(a.label + " protege su video y aquí saldría en negro."
-                    + (desk && Escritorio.connected() ? " Ábrela en otra pestaña del navegador." : ""));
+                    + (desk && Escritorio.connected() ? "" : ""));
             if (desk) Escritorio.protectedApp(a.label, a.component.getPackageName());
             return;
         }
