@@ -1,0 +1,108 @@
+android 14
+Performing Streamed Install
+Success
+ 
+imita samsung 1
+motor shell         5014     1   13503996 135860 do_epoll_wait       0 S becasauto_motor
+PIN 799961 adcasting: Intent { flg=0x400000 cmp=ec.becas.auto/.Headless (has extras) }
+Broadcast completed: result=0, data="799961"
+consola Failed to load resource: the server responded with a status of 404 (Not Found)
+pin malo: PIN incorrecto.
+{"w":1280,"h":720,"t":3.8416,"q":45,"atraso":0.04939999999999989,"err":"Conectando…"}
+SONIDO al entrar {"nivel":0,"sonando":true,"ac":"running","boton":"Sonido: computadora","aviso":""}
+consola Failed to load resource: the server responded with a status of 404 (Not Found)
+SONIDO con tono {"nivel":0.007965087890625,"sonando":true,"ac":"running","boton":"Sonido: computadora","aviso":""}
+SONIDO en celular {"nivel":0,"sonando":false,"ac":"running","boton":"Sonido: celular","aviso":""}
+SONIDO de vuelta {"nivel":0.007965087890625,"sonando":true,"ac":"running","boton":"Sonido: computadora","aviso":""}
+cuadros en 3 s: 0
+ATRAS abierta:  topResumedActivity=ActivityRecord{e89515c u0 com.android.settings/.Settings$NetworkDashboardActivity t12} |  topResumedActivity=ActivityRecord{e64da31 u0 ec.becas.auto/.Reposo t11} |  ResumedActivity: ActivityRecord{e89515c u0 com.android.settings/.Settings$NetworkDashboardActivity t12} | 
+ATRAS una vez:  topResumedActivity=ActivityRecord{97252f2 u0 ec.becas.auto/.HomeActivity t10} |  topResumedActivity=ActivityRecord{e64da31 u0 ec.becas.auto/.Reposo t11} |  ResumedActivity: ActivityRecord{97252f2 u0 ec.becas.auto/.HomeActivity t10} | 
+ATRAS tras Apps:  topResumedActivity=ActivityRecord{97252f2 u0 ec.becas.auto/.HomeActivity t10} |  topResumedActivity=ActivityRecord{e64da31 u0 ec.becas.auto/.Reposo t11} |  ResumedActivity: ActivityRecord{97252f2 u0 ec.becas.auto/.HomeActivity t10} | 
+{"w":1280,"h":720,"t":17.8616,"q":191,"atraso":0.021399999999999864,"err":"Conectando…"}
+APAGADO antes cuadros en 4 s: 0  mWakefulness=Awake mShowingDream=false mDreamingLockscreen=false mScreenState=ON mScreenState=ON 
+APAGADO tras 100 s sin tocar cuadros en 4 s: 0  mWakefulness=Awake mShowingDream=false mDreamingLockscreen=false mScreenState=ON mScreenState=ON 
+APAGADO uso 4  topResumedActivity=ActivityRecord{3ae23c2 u0 com.android.settings/.Settings$NetworkDashboardActivity t13} |  topResumedActivity=ActivityRecord{e64da31 u0 ec.becas.auto/.Reposo t11} |  ResumedActivity: ActivityRecord{3ae23c2 u0 com.android.settings/.Settings$NetworkDashboardActivity t13} | 
+APAGADO un boton cuadros en 4 s: 0  mWakefulness=Awake mShowingDream=false mDreamingLockscreen=false mScreenState=ON mScreenState=ON 
+APAGADO uso 5  topResumedActivity=ActivityRecord{3ae23c2 u0 com.android.settings/.Settings$NetworkDashboardActivity t13} |  topResumedActivity=ActivityRecord{e64da31 u0 ec.becas.auto/.Reposo t11} |  ResumedActivity: ActivityRecord{3ae23c2 u0 com.android.settings/.Settings$NetworkDashboardActivity t13} | 
+APAGADO insiste en dormir cuadros en 4 s: 14  mWakefulness=Awake mShowingDream=false mDreamingLockscreen=false mScreenState=OFF mScreenState=ON 
+APAGADO tras tocar cuadros en 4 s: 0  mWakefulness=Awake mShowingDream=false mDreamingLockscreen=false mScreenState=ON mScreenState=ON 
+CAMBIO 0 {"cortes":0,"colch":0.35,"mayorPausaMs":3425,"cuadros":111}
+CAMBIO 1 {"cortes":1,"colch":0.35,"mayorPausaMs":2201,"cuadros":247}
+CAMBIO 2 {"cortes":1,"colch":0.35,"mayorPausaMs":1583,"cuadros":172}
+CAMBIO 3 {"cortes":0,"colch":0.35,"mayorPausaMs":2117,"cuadros":57}
+PROT Clock no permite verse aquí
+
+Protege su video y saldría en negro.
+
+Volver a BecasAuto|ver|Conectando…
+PROT video nuevo {"w":1280,"h":720,"t":1.172,"q":12,"atraso":0.017000000000000126,"err":"Conectando…"}
+PROT despues ||Conectando… {"w":1280,"h":720,"t":3.2925,"q":29,"atraso":0.0495000000000001,"err":"Conectando…"}
+MOTOR vivo ||Conectando…
+MOTOR muerto El motor se apagó en el celular
+
+BecasAuto está intentando encenderlo de nuevo. Si tarda, ábrela en el celular.|ver|Conectando…
+MOTOR otra vez ||Conectando…
+ Failed to write while dumping service window: Broken pipe
+Failed to write while dumping service window: Broken pipe
+Failed to write while dumping service window: Broken pipe
+Failed to write while dumping service window: Broken pipe
+Failed to write while dumping service window: Broken pipe
+
+ I DisplayPowerController2[2]: BrightnessEvent: disp=2, physDisp=virtual:com.android.shell,2000,AnyAuto,0, brt=0.01, initBrt=0.0, rcmdBrt=NaN, preBrt=NaN, lux=0.0, preLux=0.0, hbmMax=1.0, hbmMode=off, rbcStrength=-1, thrmMax=1.0, powerFactor=1.0, wasShortTermModelActive=false, flags=, reason=override, autoBrightness=false, strategy=OverrideBrightnessStrategy
+
+12-30 17:12:45.326  4708  5789 I AnyAuto : opened ec.becas.auto/.HomeActivity on display 2
+
+12-30 17:12:59.365   522   543 I DisplayDeviceRepository: Display device removed: DisplayDeviceInfo{"AnyAuto": uniqueId="virtual:com.android.shell,2000,AnyAuto,0", 1202 x 720, modeId 2, renderFrameRate 60.0, defaultModeId 2, supportedModes [{id=2, width=1202, height=720, fps=60.0, alternativeRefreshRates=[], supportedHdrTypes=[]}], colorMode 0, supportedColorModes [0], hdrCapabilities null, allmSupported false, gameContentTypeSupported false, density 174, 174.0 x 174.0 dpi, appVsyncOff 0, presDeadline 16666666, touch VIRTUAL, rotation 0, type VIRTUAL, deviceProductInfo null, state ON, committedState UNKNOWN, owner com.android.shell (uid 2000), frameRateOverride , brightnessMinimum 0.0, brightnessMaximum 0.0, brightnessDefault 0.0, hdrSdrRatio NaN, FLAG_PRESENTATION, FLAG_OWN_CONTENT_ONLY, FLAG_TRUSTED, FLAG_OWN_DISPLAY_GROUP, FLAG_ALWAYS_UNLOCKED, FLAG_TOUCH_FEEDBACK_DISABLED, FLAG_OWN_FOCUS, installOrientation 0, displayShape DisplayShape{ spec=1451841429 displayWidth=1202 displayHeight=720 physicalPixelDisplaySizeRatio=1.0 rotation=0 offsetX=0 offsetY=0 scale=1.0}}
+
+12-30 17:12:59.365  4708  5789 I AnyAuto : car screen: Falta conectar BecasAuto (Ábrela en el celular y toca Conectar.)
+
+12-30 17:13:03.689  7422  7422 I BecasAuto.motor: en marcha, uid 2000
+
+12-30 17:13:03.691  4708  4708 I AnyAuto : motor propio conectado
+
+12-30 17:13:03.693   522   911 I DisplayDeviceRepository: Display device added: DisplayDeviceInfo{"AnyAuto": uniqueId="virtual:com.android.shell,2000,AnyAuto,0", 1202 x 720, modeId 3, renderFrameRate 60.0, defaultModeId 3, supportedModes [{id=3, width=1202, height=720, fps=60.0, alternativeRefreshRates=[], supportedHdrTypes=[]}], colorMode 0, supportedColorModes [0], hdrCapabilities null, allmSupported false, gameContentTypeSupported false, density 174, 174.0 x 174.0 dpi, appVsyncOff 0, presDeadline 16666666, touch VIRTUAL, rotation 0, type VIRTUAL, deviceProductInfo null, state ON, committedState UNKNOWN, owner com.android.shell (uid 2000), frameRateOverride , brightnessMinimum 0.0, brightnessMaximum 0.0, brightnessDefault 0.0, hdrSdrRatio NaN, FLAG_PRESENTATION, FLAG_OWN_CONTENT_ONLY, FLAG_TRUSTED, FLAG_OWN_DISPLAY_GROUP, FLAG_ALWAYS_UNLOCKED, FLAG_TOUCH_FEEDBACK_DISABLED, FLAG_OWN_FOCUS, installOrientation 0, displayShape DisplayShape{ spec=1451841429 displayWidth=1202 displayHeight=720 physicalPixelDisplaySizeRatio=1.0 rotation=0 offsetX=0 offsetY=0 scale=1.0}}
+
+12-30 17:13:03.694   522   911 I LogicalDisplayMapper: Adding new display: 3: DisplayInfo{"AnyAuto", displayId 3, displayGroupId 1, FLAG_PRESENTATION, FLAG_TRUSTED, FLAG_OWN_DISPLAY_GROUP, FLAG_ALWAYS_UNLOCKED, FLAG_TOUCH_FEEDBACK_DISABLED, real 1202 x 720, largest app 1202 x 720, smallest app 1202 x 720, appVsyncOff 0, presDeadline 16666666, mode 360.0, defaultMode 3, modes [{id=3, width=1202, height=720, fps=60.0, alternativeRefreshRates=[], supportedHdrTypes=[]}], hdrCapabilities null, userDisabledHdrTypes [], minimalPostProcessingSupported false, rotation 0, state ON, committedState UNKNOWN, type VIRTUAL, uniqueId "virtual:com.android.shell,2000,AnyAuto,0", app 1202 x 720, density 174 (174.0 x 174.0) dpi, layerStack 3, colorMode 0, supportedColorModes [0], deviceProductInfo null, owner com.android.shell (uid 2000), removeMode 0, refreshRateOverride 0.0, brightnessMinimum 0.0, brightnessMaximum 0.0, brightnessDefault 0.0, installOrientation ROTATION_0, layoutLimitedRefreshRate null, hdrSdrRatio not_available, thermalRefreshRateThrottling {}, thermalBrightnessThrottlingDataId default}
+
+12-30 17:13:03.696  7422  7435 I AnyAuto.shell: display 3 1202x720@174 flags 0x7c4b
+
+12-30 17:13:03.697   522   568 I DisplayPowerController2[3]: BrightnessEvent: disp=3, physDisp=virtual:com.android.shell,2000,AnyAuto,0, brt=0.0, initBrt=NaN, rcmdBrt=NaN, preBrt=NaN, lux=0.0, preLux=0.0, hbmMax=1.0, hbmMode=off, rbcStrength=-1, thrmMax=1.0, powerFactor=1.0, wasShortTermModelActive=false, flags=, reason=manual, autoBrightness=false, strategy=InvalidBrightnessStrategy
+
+12-30 17:13:03.708   522   541 I DisplayDevice: [3] Layerstack set to 3 for virtual:com.android.shell,2000,AnyAuto,0
+
+12-30 17:13:03.708   522   543 I InputManager-JNI: Viewport [1] to add: virtual:com.android.shell,2000,AnyAuto,0, isActive: true
+
+12-30 17:13:03.724  7422  7435 I AnyAuto.shell: display 3 stays as it is: rotation-0 fixed-to-user ignore-requests
+
+12-30 17:13:03.728  7422  7435 I AnyAuto.shell: keyboard for display 3 opens on it
+
+12-30 17:13:03.729  7422  7435 I AnyAuto.shell: display 3 has its own display group: the phone is left alone
+
+12-30 17:13:03.729  4708  5789 I AnyAuto : display 3 1202x720@174 flags 0x7c4b, Android 34, uid 2000
+
+12-30 17:13:03.756  7422  7441 I AnyAuto.shell: phone kept awake with its screen off
+
+12-30 17:13:03.757  7422  7435 I AnyAuto.shell: car display kept awake on its own; the phone is untouched
+
+12-30 17:13:03.782  4708  5789 I AnyAuto : opened ec.becas.auto/.HomeActivity on display 3
+
+12-30 17:13:03.918   522   568 I DisplayPowerController2[3]: BrightnessEvent: disp=3, physDisp=virtual:com.android.shell,2000,AnyAuto,0, brt=0.01, initBrt=0.0, rcmdBrt=NaN, preBrt=NaN, lux=0.0, preLux=0.0, hbmMax=1.0, hbmMode=off, rbcStrength=-1, thrmMax=1.0, powerFactor=1.0, wasShortTermModelActive=false, flags=, reason=override, autoBrightness=false, strategy=OverrideBrightnessStrategy
+
+12-30 17:13:15.695   522   568 I DisplayPowerController2[3]: BrightnessEvent: disp=3, physDisp=virtual:com.android.shell,2000,AnyAuto,0, brt=0.0, initBrt=0.01, rcmdBrt=NaN, preBrt=NaN, lux=0.0, preLux=0.0, hbmMax=1.0, hbmMode=off, rbcStrength=-1, thrmMax=1.0, powerFactor=1.0, wasShortTermModelActive=false, flags=, reason=override [ dim ], autoBrightness=false, strategy=OverrideBrightnessStrategy
+
+12-30 17:13:18.797   522   543 I DisplayDeviceRepository: Display device changed: DisplayDeviceInfo{"AnyAuto": uniqueId="virtual:com.android.shell,2000,AnyAuto,0", 1202 x 720, modeId 3, renderFrameRate 60.0, defaultModeId 3, supportedModes [{id=3, width=1202, height=720, fps=60.0, alternativeRefreshRates=[], supportedHdrTypes=[]}], colorMode 0, supportedColorModes [0], hdrCapabilities null, allmSupported false, gameContentTypeSupported false, density 174, 174.0 x 174.0 dpi, appVsyncOff 0, presDeadline 16666666, touch VIRTUAL, rotation 0, type VIRTUAL, deviceProductInfo null, state ON, committedState UNKNOWN, owner com.android.shell (uid 2000), frameRateOverride , brightnessMinimum 0.0, brightnessMaximum 0.0, brightnessDefault 0.0, hdrSdrRatio NaN, FLAG_PRESENTATION, FLAG_OWN_CONTENT_ONLY, FLAG_TRUSTED, FLAG_OWN_DISPLAY_GROUP, FLAG_ALWAYS_UNLOCKED, FLAG_TOUCH_FEEDBACK_DISABLED, FLAG_OWN_FOCUS, installOrientation 0, displayShape DisplayShape{ spec=1451841429 displayWidth=1202 displayHeight=720 physicalPixelDisplaySizeRatio=1.0 rotation=0 offsetX=0 offsetY=0 scale=1.0}}
+
+12-30 17:13:18.798  4708  5789 I AnyAuto : display 3 1202x720@174 flags 0x7c4b, Android 34, uid 2000, phone kept awake, screen off
+
+12-30 17:13:18.798   522   543 I DisplayDeviceRepository: Display device changed state: "AnyAuto", OFF
+
+12-30 17:13:18.799   522   543 I InputManager-JNI: Viewport [1] to add: virtual:com.android.shell,2000,AnyAuto,0, isActive: false
+
+12-30 17:13:18.799   522   544 I DisplayDevice: [3] Layerstack set to -1 for virtual:com.android.shell,2000,AnyAuto,0
+
+12-30 17:13:18.801  7422  7435 I AnyAuto.shell: display 3 released
+
+12-30 17:13:18.801   522  1737 I DisplayDeviceRepository: Display device removed: DisplayDeviceInfo{"AnyAuto": uniqueId="virtual:com.android.shell,2000,AnyAuto,0", 1202 x 720, modeId 3, renderFrameRate 60.0, defaultModeId 3, supportedModes [{id=3, width=1202, height=720, fps=60.0, alternativeRefreshRates=[], supportedHdrTypes=[]}], colorMode 0, supportedColorModes [0], hdrCapabilities null, allmSupported false, gameContentTypeSupported false, density 174, 174.0 x 174.0 dpi, appVsyncOff 0, presDeadline 16666666, touch VIRTUAL, rotation 0, type VIRTUAL, deviceProductInfo null, state OFF, committedState UNKNOWN, owner com.android.shell (uid 2000), frameRateOverride , brightnessMinimum 0.0, brightnessMaximum 0.0, brightnessDefault 0.0, hdrSdrRatio NaN, FLAG_PRESENTATION, FLAG_OWN_CONTENT_ONLY, FLAG_TRUSTED, FLAG_OWN_DISPLAY_GROUP, FLAG_ALWAYS_UNLOCKED, FLAG_TOUCH_FEEDBACK_DISABLED, FLAG_OWN_FOCUS, installOrientation 0, displayShape DisplayShape{ spec=1451841429 displayWidth=1202 displayHeight=720 physicalPixelDisplaySizeRatio=1.0 rotation=0 offsetX=0 offsetY=0 scale=1.0}}
+
+12-30 17:13:18.806  7422  7441 I AnyAuto.shell: phone released, screen back on
+
