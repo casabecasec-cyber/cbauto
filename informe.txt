@@ -1,0 +1,16 @@
+android 14
+Performing Streamed Install
+Success
+ 
+motor shell         4776     1   13149680 134832 do_epoll_wait       0 S becasauto_motor
+PIN 987052 adcasting: Intent { flg=0x400000 cmp=ec.becas.auto/.Headless (has extras) }
+Broadcast completed: result=0, data="987052"
+consola Failed to load resource: the server responded with a status of 404 (Not Found)
+pin malo: PIN incorrecto.
+{"w":1280,"h":720,"t":0.2678,"q":5,"atraso":0.12920000000000004,"err":"Conectando…"}
+SONIDO al entrar {"nivel":0,"sonando":true,"ac":"running","boton":"Sonido: computadora","aviso":""}
+FALLO Command failed: adb shell am broadcast -n ec.becas.auto/.Headless --ez tono true
+error: closed
+
+ error: closed
+
