@@ -399,7 +399,8 @@ public final class Escritorio extends Service {
             new Thread(this::tellMotor, "becasauto-aviso").start();
         }
 
-        private synchronized void tellMotor() {
+        private void tellMotor() {
+            // sin retener la sesion: si la red no responde, close() tiene que poder cortarla
             boolean down = !Shell.alive();
             if (closed || !down && !motorDown) return;
             motorDown = down;
