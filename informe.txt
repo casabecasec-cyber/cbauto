@@ -1,0 +1,83 @@
+
+===== abre
+16 36
+Performing Streamed Install
+Success
+
+[]
+
+===== vinculacion real
+wifi 
+
+
+conectar False
+[]
+
+
+
+abierto a mano []
+entra False
+[]
+enciende False
+[]
+permite False
+[]
+codigo False
+[]
+CODIGO None
+[]
+segundo intento False
+[]
+
+motor vivo: 
+
+===== motor
+EXCEPCION IndexError('list index out of range')
+
+===== pantalla del auto
+
+
+
+===== computadora y monitor
+abre pantallas False
+enciende False
+[]
+PIN None
+FALLO page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:8765/
+Call log:
+  - navigating to "http://127.0.0.1:8765/", waiting until "load"
+
+
+
+[]
+
+
+===== reconecta tras cerrar la app
+tras cerrar, motor: 
+
+[]
+
+===== instalar para el auto
+instalar False
+[]
+confirma False
+
+[]
+motor 
+
+===== instalar, otra via
+segunda vez False
+[]
+confirma False
+
+
+===== revive solo
+
+muerto: ''
+revive solo: 
+[]
+
+wifi debug 
+
+===== cierres
+
