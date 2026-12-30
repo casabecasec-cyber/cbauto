@@ -171,6 +171,7 @@ public final class DisplayService extends IDisplayService.Stub {
             clientApp = null;
         }
         Log.i(TAG, "la app se cerro");
+        stopSound();
         close();
         if (clientGone != null) clientGone.run();
     }
@@ -829,6 +830,82 @@ public final class DisplayService extends IDisplayService.Stub {
             KeyEvent e = new KeyEvent(now, now, action, keyCode, 0, 0, KeyCharacterMap.VIRTUAL_KEYBOARD,
                     0, 0, InputDevice.SOURCE_KEYBOARD);
             inject(e, id);
+        }
+    }
+
+    // ------------------------------------------------------------------ sonido
+
+    private android.media.AudioRecord sound;
+
+    /** Como scrcpy: el usuario shell puede grabar la mezcla del celular (REMOTE_SUBMIX), que la desvia. */
+    @Override
+    public String audio(android.os.ParcelFileDescriptor out) {
+        stopSound();
+        if (out == null) return "ok";
+        try {
+            if (Build.VERSION.SDK_INT < 31) throw new IllegalStateException("necesita Android 12 o superior");
+            android.media.AudioFormat f = new android.media.AudioFormat.Builder().setSampleRate(48000)
+                    .setEncoding(android.media.AudioFormat.ENCODING_PCM_16BIT)
+                    .setChannelMask(android.media.AudioFormat.CHANNEL_IN_STEREO).build();
+            int min = android.media.AudioRecord.getMinBufferSize(48000, android.media.AudioFormat.CHANNEL_IN_STEREO,
+                    android.media.AudioFormat.ENCODING_PCM_16BIT);
+            android.media.AudioRecord r = new android.media.AudioRecord.Builder().setContext(context)
+                    .setAudioSource(android.media.MediaRecorder.AudioSource.REMOTE_SUBMIX).setAudioFormat(f)
+                    .setBufferSizeInBytes(Math.max(min, 3840) * 4).build();
+            r.startRecording();
+            if (r.getRecordingState() != android.media.AudioRecord.RECORDSTATE_RECORDING) {
+                r.release();
+                throw new IllegalStateException("Android no dejó grabar el sonido");
+            }
+            synchronized (this) {
+                sound = r;
+            }
+            new Thread(() -> pump(r, out), "becasauto-sonido").start();
+            return "ok";
+        } catch (Throwable t) {
+            Log.w(TAG, "sonido", t);
+            closeQuietly(out);
+            return describe(t);
+        }
+    }
+
+    private void pump(android.media.AudioRecord r, android.os.ParcelFileDescriptor out) {
+        byte[] b = new byte[3840]; // 20 ms
+        try (java.io.OutputStream o = new android.os.ParcelFileDescriptor.AutoCloseOutputStream(out)) {
+            while (true) {
+                int n = r.read(b, 0, b.length);
+                if (n <= 0) break;
+                o.write(b, 0, n);
+            }
+        } catch (java.io.IOException | IllegalStateException e) {
+            // la computadora se fue o se apago la opcion
+        }
+        synchronized (this) {
+            if (sound == r) sound = null;
+        }
+        r.release(); // el sonido vuelve al celular
+    }
+
+    private void stopSound() {
+        android.media.AudioRecord r;
+        synchronized (this) {
+            r = sound;
+            sound = null;
+        }
+        if (r != null) {
+            try {
+                r.stop(); // read() devuelve y pump() lo suelta
+            } catch (IllegalStateException ignore) {
+                // ya se solto
+            }
+        }
+    }
+
+    private static void closeQuietly(android.os.ParcelFileDescriptor p) {
+        try {
+            p.close();
+        } catch (java.io.IOException ignore) {
+            // nada que hacer
         }
     }
 

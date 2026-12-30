@@ -43,7 +43,7 @@ public final class HelpActivity extends Activity {
         para(col, "Con el auto en marcha solo quedan mapas y música. Lo demás vuelve al detenerte. Es para que no te distraigas: no se puede desactivar.");
 
         heading(col, "En una computadora o un monitor");
-        para(col, "Computadora: en Computadora y monitor toca Encender. En el navegador de la computadora escribe la dirección y el PIN. Las dos deben estar en el mismo WiFi. El clic derecho es Atrás.");
+        para(col, "Computadora: en Computadora y monitor toca Encender. En el navegador de la computadora escribe la dirección y el PIN. Las dos deben estar en el mismo WiFi. El clic derecho es Atrás. Marca «Sonido en esta computadora» si quieres oírlo ahí (Android 12 o superior); el celular se queda en silencio mientras tanto.");
         para(col, "Monitor o televisor con Miracast: toca Buscar y elige la pantalla. El celular pasa a ser el control.");
         para(col, "Se usa en una pantalla a la vez: si abres BecasAuto en el auto, el auto tiene prioridad.");
 

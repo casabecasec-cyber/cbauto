@@ -3,9 +3,13 @@ const b=await chromium.launch({executablePath:'/usr/bin/google-chrome'}),p=await
 p.on('console',m=>console.log('consola',m.text()));p.on('pageerror',e=>console.log('ERROR',e.message));
 await p.goto('http://127.0.0.1:8765/');await p.waitForTimeout(1500);await p.screenshot({path:'r/30-pc-pin.png'});
 await p.fill('#pin','999999'===process.argv[2]?'111111':'999999');await p.click('form button');await p.waitForTimeout(2000);console.log('pin malo:',await p.textContent('#error'));
-await p.fill('#pin',process.argv[2]);await p.click('form button');await p.waitForTimeout(9000);
+await p.fill('#pin',process.argv[2]);await p.check('#son');await p.screenshot({path:'r/30-pc-pin.png'});await p.click('form button');await p.waitForTimeout(9000);
 const st=()=>p.evaluate(()=>{const v=document.getElementById('v');return{w:v.videoWidth,h:v.videoHeight,t:v.currentTime,q:v.getVideoPlaybackQuality().totalVideoFrames,atraso:v.buffered.length?v.buffered.end(v.buffered.length-1)-v.currentTime:null,err:document.getElementById('error').textContent}});
 console.log(JSON.stringify(await st()));await p.screenshot({path:'r/31-pc-inicio.png'});
+const cp=require('child_process'),nv=()=>p.evaluate(()=>({nivel,sonando,ac:ac&&ac.state,boton:document.getElementById('bs').textContent,aviso:document.getElementById('aviso').textContent}));
+console.log('SONIDO al entrar',JSON.stringify(await nv()));cp.execSync("adb shell am broadcast -n ec.becas.auto/.Headless --ez tono true");await p.waitForTimeout(3500);console.log('SONIDO con tono',JSON.stringify(await nv()));
+await p.evaluate(()=>document.getElementById('bs').click());await p.waitForTimeout(1500);await p.evaluate(()=>{nivel=0});cp.execSync("adb shell am broadcast -n ec.becas.auto/.Headless --ez tono true");await p.waitForTimeout(2500);console.log('SONIDO en celular',JSON.stringify(await nv()));
+await p.evaluate(()=>document.getElementById('bs').click());await p.waitForTimeout(2500);console.log('SONIDO de vuelta',JSON.stringify(await nv()));
 const f0=(await st()).q;await p.waitForTimeout(3000);console.log('cuadros en 3 s:',(await st()).q-f0);
 await p.mouse.click(1195,620);await p.waitForTimeout(3000);await p.screenshot({path:'r/32-pc-todas.png'});
 await p.mouse.move(600,500);await p.mouse.wheel(0,300);await p.waitForTimeout(1200);await p.screenshot({path:'r/33-pc-rueda.png'});

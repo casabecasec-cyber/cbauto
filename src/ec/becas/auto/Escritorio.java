@@ -15,6 +15,7 @@ import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
+import android.os.ParcelFileDescriptor;
 import android.os.PowerManager;
 import android.os.SystemClock;
 import android.util.Base64;
@@ -306,7 +307,7 @@ public final class Escritorio extends Service {
         session = s;
         c.setSoTimeout(0);
         try {
-            s.run(j.optInt("w", 1280), j.optInt("h", 720));
+            s.run(j.optInt("w", 1280), j.optInt("h", 720), j.optBoolean("sonido"));
         } finally {
             s.close();
         }
@@ -331,7 +332,7 @@ public final class Escritorio extends Service {
             this.out = out;
         }
 
-        void run(int vw, int vh) throws Exception {
+        void run(int vw, int vh, boolean sound) throws Exception {
             // la forma de la ventana, a 1080 de alto como mucho y con lados multiplos de 16
             float aspect = Math.max(1f, Math.min(2.4f, vw / (float) Math.max(1, vh)));
             h = vh >= 1000 ? 1072 : 720;
@@ -355,6 +356,7 @@ public final class Escritorio extends Service {
             mirror = new Mirror(Escritorio.this, () -> { }, false);
             mirror.asDesk(false);
             mirror.surface(surface, w, h, Math.max(120, h * 160 / 660));
+            if (sound) sound(true);
             for (String m; !closed && (m = read()) != null; ) {
                 try {
                     input(new JSONObject(m));
@@ -444,6 +446,52 @@ public final class Escritorio extends Service {
             }
         }
 
+        private volatile boolean soundOn;
+
+        /** El sonido pasa a la computadora (y el celular calla) o vuelve al celular. */
+        private void sound(boolean on) {
+            if (on == soundOn) return;
+            String r = "ok";
+            IDisplayService s = Shell.service();
+            try {
+                if (s == null) {
+                    r = "el motor está apagado";
+                } else if (!on) {
+                    s.audio(null);
+                } else {
+                    ParcelFileDescriptor[] p = ParcelFileDescriptor.createPipe();
+                    r = s.audio(p[1]);
+                    p[1].close();
+                    if ("ok".equals(r)) new Thread(() -> listen(p[0]), "becasauto-sonido").start();
+                    else p[0].close();
+                }
+            } catch (IOException | android.os.RemoteException e) {
+                r = String.valueOf(e.getMessage());
+            }
+            soundOn = on && "ok".equals(r);
+            try {
+                JSONObject j = new JSONObject().put("sonido", soundOn);
+                if (!"ok".equals(r)) j.put("aviso", "El sonido sigue en el celular: " + r);
+                say(j);
+            } catch (IOException | org.json.JSONException e) {
+                close();
+            }
+        }
+
+        /** Cada 20 ms de sonido: 0xFF, 0 y el PCM (el video nunca empieza por 0xFF). */
+        private void listen(ParcelFileDescriptor p) {
+            byte[] m = new byte[2 + 3840];
+            m[0] = (byte) 0xFF;
+            try (DataInputStream d = new DataInputStream(new ParcelFileDescriptor.AutoCloseInputStream(p))) {
+                while (!closed) {
+                    d.readFully(m, 2, 3840);
+                    frame(2, m);
+                }
+            } catch (IOException e) {
+                // se apago el sonido o se fue la computadora
+            }
+        }
+
         private void input(JSONObject j) {
             Mirror m = mirror;
             float x = (float) j.optDouble("x", 0) * w, y = (float) j.optDouble("y", 0) * h;
@@ -468,6 +516,9 @@ public final class Escritorio extends Service {
                     if (k != 0) m.deskKey(k);
                     break;
                 }
+                case "sonido":
+                    sound(j.optBoolean("on"));
+                    break;
                 case "inicio":
                     m.openHome();
                     break;
@@ -570,6 +621,15 @@ public final class Escritorio extends Service {
                 // ya estaba cerrado
             }
             if (session == this) session = null;
+            if (soundOn) {
+                soundOn = false;
+                IDisplayService s = Shell.service();
+                try {
+                    if (s != null) s.audio(null);
+                } catch (android.os.RemoteException ignore) {
+                    // sin motor, el sonido ya volvio al celular
+                }
+            }
             Mirror m = mirror;
             if (m != null) {
                 m.surfaceGone();

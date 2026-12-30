@@ -147,7 +147,7 @@ public final class Pantallas extends Activity implements DisplayManager.DisplayL
             t.setPadding(0, dp(8), 0, 0);
             b.addView(t, 4);
             big(b, Escritorio.pin(), 34, 5);
-            TextView n = Ui.text(this, "El sonido sale por el celular. En algunos celulares la pantalla se apaga mientras tanto: es normal. Úsalo solo en un WiFi de confianza.", 13, false, Ui.text2(this));
+            TextView n = Ui.text(this, "En la computadora eliges si el sonido sale ahí o en el celular. En algunos celulares la pantalla se apaga mientras tanto: es normal. Úsalo solo en un WiFi de confianza.", 13, false, Ui.text2(this));
             n.setPadding(0, dp(8), 0, 0);
             b.addView(n, 6);
         }

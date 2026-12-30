@@ -25,6 +25,12 @@ public final class Headless extends BroadcastReceiver {
             Log.i(TAG, "headless: knob car forgotten");
             return;
         }
+        // --ez tono true: un pitido de cinco segundos, para probar el sonido
+        if (intent.getBooleanExtra("tono", false)) {
+            new android.media.ToneGenerator(android.media.AudioManager.STREAM_MUSIC, 90)
+                    .startTone(android.media.ToneGenerator.TONE_DTMF_5, 5000);
+            return;
+        }
         // --ez buttons true|false: the setting "Pointer buttons (knob)"
         if (intent.hasExtra("buttons")) {
             Prefs.setPointerButtons(c, intent.getBooleanExtra("buttons", false));

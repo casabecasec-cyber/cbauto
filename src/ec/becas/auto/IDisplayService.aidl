@@ -4,6 +4,7 @@ package ec.becas.auto;
 
 import android.content.ComponentName;
 import android.content.Intent;
+import android.os.ParcelFileDescriptor;
 import android.view.MotionEvent;
 import android.view.Surface;
 
@@ -97,6 +98,10 @@ interface IDisplayService {
 
     // Abre el instalador del sistema como usuario shell. resultTo: la actividad que espera el
     // resultado (Android 14 y anteriores) o null. Devuelve "ok" o el motivo.
+    // El sonido del celular hacia la computadora: PCM de 16 bits, estereo, 48 kHz, por este tubo;
+    // mientras tanto el celular calla. null lo detiene. Devuelve "ok" o el motivo.
+    String audio(in ParcelFileDescriptor out) = 23;
+
     // Texto del teclado de la computadora, en el campo elegido.
     oneway void text(String s) = 22;
 

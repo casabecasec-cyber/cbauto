@@ -6,8 +6,9 @@
 @keyframes bota{50%{transform:translate(-50%,-5px)}}
 form{position:relative;z-index:1;text-align:center;padding:26px 34px;border-radius:26px;background:#120a2cb8;border:1px solid #ffffff40;backdrop-filter:blur(14px);max-width:92vw}
 h1{margin:0 0 2px;font-size:32px;letter-spacing:-.02em}p{margin:0 0 16px;color:#e9d5ff}
-input{width:260px;max-width:100%;font:600 34px/1.2 ui-monospace,Consolas,monospace;letter-spacing:.22em;text-align:center;padding:10px 0 10px .22em;border-radius:16px;border:2px solid #a78bfa;background:#0a0620;color:#fff;outline:none}
-input:focus{border-color:#22d3ee;box-shadow:0 0 0 4px #22d3ee40}
+label{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:16px;font-weight:600;cursor:pointer}label input{width:22px;height:22px;accent-color:#22d3ee;margin:0}#aviso{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:90vw;padding:12px 20px;border-radius:16px;background:#120a2cf0;border:1px solid #ffffff40;font-weight:600;z-index:3}#aviso:empty{display:none}
+#pin{width:260px;max-width:100%;font:600 34px/1.2 ui-monospace,Consolas,monospace;letter-spacing:.22em;text-align:center;padding:10px 0 10px .22em;border-radius:16px;border:2px solid #a78bfa;background:#0a0620;color:#fff;outline:none}
+#pin:focus{border-color:#22d3ee;box-shadow:0 0 0 4px #22d3ee40}
 button{font:600 16px system-ui,sans-serif;color:#fff;border:0;border-radius:16px;padding:13px 24px;background:linear-gradient(120deg,#7c3aed,#2563eb,#06b6d4);cursor:pointer}button:focus-visible{outline:3px solid #fff}
 form button{display:block;width:100%;margin-top:14px}#error{min-height:24px;margin:10px 0 -8px;color:#fecdd3;font-weight:600}
 #pantalla{position:fixed;inset:0;display:none;background:#000;touch-action:none;outline:none}video{width:100%;height:100%;object-fit:contain;display:block}
@@ -16,17 +17,23 @@ form button{display:block;width:100%;margin-top:14px}#error{min-height:24px;marg
 @media(prefers-reduced-motion:reduce){#auto{animation:none}#barra{transition:none}}@media(max-height:560px){#auto{display:none}}
 </style></head><body>
 <div id="puerta"><form id="f"><h1>BecasAuto</h1><p>Escribe el PIN que muestra tu celular</p>
-<input id="pin" inputmode="numeric" maxlength="6" autocomplete="off" aria-label="PIN de seis números" autofocus><button>Conectar</button><div id="error" role="alert"></div></form><img id="auto" src="/auto.webp" alt=""></div>
+<input id="pin" inputmode="numeric" maxlength="6" autocomplete="off" aria-label="PIN de seis números" autofocus><label><input type="checkbox" id="son"> Sonido en esta computadora</label><button>Conectar</button><div id="error" role="alert"></div></form><img id="auto" src="/auto.webp" alt=""></div>
 <div id="pantalla" tabindex="0"><video id="v" muted autoplay playsinline></video></div>
-<div id="barra"><button data-a="Escape">Atrás</button><button data-a="inicio">Inicio</button><button data-a="llena">Pantalla completa</button><button data-a="salir">Salir</button></div>
+<div id="barra"><button data-a="Escape">Atrás</button><button data-a="inicio">Inicio</button><button data-a="sonido" id="bs">Sonido: celular</button><button data-a="llena">Pantalla completa</button><button data-a="salir">Salir</button></div>
+<div id="aviso" role="status"></div>
 <script src="/jmuxer.js"></script><script>
-const $=i=>document.getElementById(i),v=$('v'),pan=$('pantalla'),bar=$('barra');let ws,mux,W=16,H=9,abajo=false,ultimo=0,motivo='';
-$('f').onsubmit=e=>{e.preventDefault();const p=$('pin').value.replace(/\D/g,'');if(p.length!=6){$('error').textContent='Son seis números.';return}conectar(p)};
+const $=i=>document.getElementById(i),v=$('v'),pan=$('pantalla'),bar=$('barra');let ws,mux,W=16,H=9,abajo=false,ultimo=0,motivo='',ac,prox=0,sonando=false,nivel=0;
+try{$('son').checked=localStorage.sonido=='1'}catch(e){}
+$('f').onsubmit=e=>{e.preventDefault();const p=$('pin').value.replace(/\D/g,'');if(p.length!=6){$('error').textContent='Son seis números.';return}if($('son').checked)audio();conectar(p)};
+function audio(){ac=ac||new AudioContext({sampleRate:48000,latencyHint:'interactive'});ac.resume()}
+function avisar(t){$('aviso').textContent=t;clearTimeout(avisar.t);avisar.t=setTimeout(()=>$('aviso').textContent='',6000)}
+// cada trozo se programa justo detras del anterior; si se acumula retraso, se descarta
+function oir(b){if(!ac||!sonando)return;const s=new Int16Array(b,2),n=s.length>>1,o=ac.createBuffer(2,n,48000),l=o.getChannelData(0),r=o.getChannelData(1);for(let i=0;i<n;i++){l[i]=s[2*i]/32768;r[i]=s[2*i+1]/32768;if(l[i]>nivel)nivel=l[i]}const t=ac.currentTime;if(prox<t+.01)prox=t+.07;if(prox>t+.35)return;const q=ac.createBufferSource();q.buffer=o;q.connect(ac.destination);q.start(prox);prox+=n/48000}
 function conectar(pin){$('error').textContent='Conectando…';motivo='';ws=new WebSocket('ws://'+location.host+'/ws');ws.binaryType='arraybuffer';
- ws.onopen=()=>ws.send(JSON.stringify({pin,w:Math.round(innerWidth*devicePixelRatio),h:Math.round(innerHeight*devicePixelRatio)}));
- ws.onmessage=m=>{if(typeof m.data=='string'){const j=JSON.parse(m.data);if(j.error){motivo=j.error;ws.close();return}W=j.w;H=j.h;abrir();return}
-  const d=new Uint8Array(m.data);if(mux)mux.feed({video:d.subarray(2),duration:d[0]<<8|d[1]})};
- ws.onclose=()=>{pan.style.display='none';bar.classList.remove('ver');$('puerta').style.display='';if(mux){mux.destroy();mux=null}if(document.fullscreenElement)document.exitFullscreen();$('error').textContent=motivo||'Se cortó la conexión. Revisa el PIN en el celular.';$('pin').select()}}
+ ws.onopen=()=>ws.send(JSON.stringify({pin,sonido:$('son').checked,w:Math.round(innerWidth*devicePixelRatio),h:Math.round(innerHeight*devicePixelRatio)}));
+ ws.onmessage=m=>{if(typeof m.data=='string'){const j=JSON.parse(m.data);if(j.error){motivo=j.error;ws.close();return}if('sonido'in j){sonando=j.sonido;$('bs').textContent='Sonido: '+(sonando?'computadora':'celular');try{localStorage.sonido=sonando?'1':'0'}catch(e){}$('son').checked=sonando;if(j.aviso)avisar(j.aviso);return}W=j.w;H=j.h;abrir();return}
+  const d=new Uint8Array(m.data);if(d[0]==255){oir(m.data);return}if(mux)mux.feed({video:d.subarray(2),duration:d[0]<<8|d[1]})};
+ ws.onclose=()=>{sonando=false;$('bs').textContent='Sonido: celular';pan.style.display='none';bar.classList.remove('ver');$('puerta').style.display='';if(mux){mux.destroy();mux=null}if(document.fullscreenElement)document.exitFullscreen();$('error').textContent=motivo||'Se cortó la conexión. Revisa el PIN en el celular.';$('pin').select()}}
 function abrir(){$('puerta').style.display='none';pan.style.display='block';pan.focus();mux=new JMuxer({node:'v',mode:'video',flushingTime:0,clearBuffer:true,fps:60,debug:false});mostrar()}
 // si el video se queda atras, salta al presente
 setInterval(()=>{if(!mux||!v.buffered.length)return;const fin=v.buffered.end(v.buffered.length-1);if(fin-v.currentTime>.35)v.currentTime=fin-.05;if(v.paused)v.play().catch(()=>{})},250);
@@ -39,5 +46,5 @@ pan.addEventListener('wheel',e=>{e.preventDefault();const u=e.deltaMode==1?3:100
 pan.onkeydown=e=>{if(e.isComposing||e.key=='Dead')return;if(e.key.length==1){if(e.ctrlKey&&!e.altKey||e.metaKey)return;di({t:'c',s:e.key})}else{if(/^F\d/.test(e.key))return;di({t:'k',s:e.key})}e.preventDefault()};
 pan.addEventListener('paste',e=>{di({t:'c',s:(e.clipboardData.getData('text')||'').slice(0,500)});e.preventDefault()});
 let oculta;function mostrar(){bar.classList.add('ver');clearTimeout(oculta);oculta=setTimeout(()=>bar.classList.remove('ver'),3500)}bar.onmousemove=mostrar;
-bar.onclick=e=>{const a=e.target.dataset.a;if(a=='Escape')di({t:'k',s:a});if(a=='inicio')di({t:a});if(a=='llena')document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();if(a=='salir'){motivo='Desconectada.';ws.close()}pan.focus()};
+bar.onclick=e=>{const a=e.target.dataset.a;if(a=='Escape')di({t:'k',s:a});if(a=='inicio')di({t:a});if(a=='sonido'){if(!sonando)audio();di({t:a,on:!sonando})}if(a=='llena')document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();if(a=='salir'){motivo='Desconectada.';ws.close()}pan.focus()};
 </script></body></html>
