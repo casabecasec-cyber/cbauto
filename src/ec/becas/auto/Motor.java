@@ -36,7 +36,7 @@ final class Motor {
     static final String NAME = "becasauto_motor";
     private static final String LOCAL = "127.0.0.1", WIFI_DEBUG = "adb_wifi_enabled", PAIRED = "motor_emparejado";
 
-    private static volatile boolean starting;
+    private static volatile boolean starting, looking;
     private static volatile String error;
     private static volatile long lastTry;
     private static boolean exempt;
@@ -96,7 +96,21 @@ final class Motor {
     static void revive(Context c) {
         if (!supported() || !paired(c) || !alone(c) || starting) return;
         if (lastTry != 0 && SystemClock.elapsedRealtime() - lastTry < 60_000) return;
-        startAsync(c);
+        synchronized (Motor.class) {
+            if (looking) return;
+            looking = true;
+        }
+        Context app = c.getApplicationContext();
+        new Thread(() -> {
+            try {
+                // un motor que ya corre se presenta solo en unos dos segundos: primero se le espera
+                if (!Shell.await(5)) start(app);
+            } catch (InterruptedException ignore) {
+                Thread.currentThread().interrupt();
+            } finally {
+                looking = false;
+            }
+        }, "becasauto-revivir").start();
     }
 
     static void startAsync(Context c) {
