@@ -25,9 +25,9 @@ import java.lang.reflect.Method;
  * "turn screen off"), and powered off again whenever the system turns it back on (dimming,
  * brightness changes).
  *
- * <p>The power button still wins: it puts the phone to sleep and the car screen pauses. The
- * next tap on the car screen wakes the phone, dark again (the car side calls {@link #keep} with
- * true on every touch-down; touches of the phone preview must not). When the car no longer shows
+ * <p>BecasAuto: the power button locks the phone, and the car (or the computer) goes on: the phone
+ * is woken again at once with its panel off, behind its lock screen. Pressed twice within
+ * {@value #TWICE_MS} ms, its screen comes on to be used, until the button is pressed again. When the car no longer shows
  * AnyAuto the phone goes back to how it was: back to sleep if we woke it, otherwise its screen
  * comes back on. On the Pixel 9 (Android 17, October build) restoring the panel state was not
  * always enough, so a panel that is still off half a second later gets a sleep-and-wake (the
@@ -35,7 +35,8 @@ import java.lang.reflect.Method;
  */
 final class PhonePower {
     private static final String TAG = "AnyAuto.shell";
-    private static final long WATCH_MS = 1000;
+    private static final long WATCH_MS = 400;
+    private static final long TWICE_MS = 5000;
     // the car switches between AnyAuto's grid, the app and other screens: release only when it
     // has stayed away this long, so the phone does not light up and sleep on every switch
     static final long GRACE_MS = 8000;
@@ -62,6 +63,8 @@ final class PhonePower {
     // counted as two of the flicker guard's darkenings; the dim one while the screen stays on
     private final PowerManager.WakeLock dimLock, brightLock;
     private PowerManager.WakeLock held;
+    private long lastSleep = -TWICE_MS; // la ultima vez que el boton de encendido la durmio
+    private volatile boolean lit; // dos pulsaciones: la persona quiere usar el celular
     private boolean wanted; // the car shows AnyAuto
     private volatile boolean armed; // we hold the phone awake (and dark) right now
     private volatile boolean dark;  // false: the keyboard is on the phone, so its screen stays on
@@ -191,16 +194,25 @@ final class PhonePower {
         public void run() {
             if (!armed) return;
             if (!pm.isInteractive()) {
-                if (dark && !fights && SystemClock.uptimeMillis() - lastBlank < SLEPT_AFTER_BLANK_MS) {
+                if (dark && !lit && !fights && SystemClock.uptimeMillis() - lastBlank < SLEPT_AFTER_BLANK_MS && !byButton()) {
                     // asleep right after we darkened it: the phone treats a dark screen as sleep
                     giveUpDark("it falls asleep when its screen is powered off");
                     h.postDelayed(this, WATCH_MS);
                     return;
                 }
-                // the power button: let it sleep; the next tap on the car screen wakes it again
-                Log.i(TAG, "phone put to sleep by the user; the car screen pauses until it is tapped");
-                armed = false;
+                // el boton de encendido: el celular queda bloqueado, y la imagen sigue
+                long now = SystemClock.uptimeMillis();
+                lit = !lit && now - lastSleep < TWICE_MS;
+                lastSleep = lit ? -TWICE_MS : now;
+                wokeIt = !lit; // al terminar vuelve a dormir, como lo dejo la persona
+                settleUntil = now + WAKE_SETTLE_MS;
+                Log.i(TAG, "phone locked with its button; woken again with its screen " + (lit ? "on" : "off"));
                 releaseLock();
+                if (lit) setPhonePower(Display.STATE_UNKNOWN);
+                holdLock(); // ACQUIRE_CAUSES_WAKEUP
+                if (!pm.isInteractive()) wakeUp();
+                blank();
+                h.postDelayed(this, WATCH_MS);
                 return;
             }
             blank();
@@ -208,10 +220,20 @@ final class PhonePower {
         }
     };
 
+    /** La durmio el boton de encendido (PowerManager.GO_TO_SLEEP_REASON_POWER_BUTTON). */
+    private boolean byButton() {
+        try {
+            return (Integer) pm.getClass().getMethod("getLastSleepReason").invoke(pm) == 4;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     private void disarm() {
         h.removeCallbacks(watch);
         if (!armed) return;
         armed = false;
+        lit = false;
         if (wokeIt) {
             goToSleep();
         } else {
@@ -224,7 +246,7 @@ final class PhonePower {
 
     /** The wake lock for now: bright while the screen is to be dark, dim while it stays on. */
     private void holdLock() {
-        PowerManager.WakeLock want = dark && !fights ? brightLock : dimLock;
+        PowerManager.WakeLock want = dark && !lit && !fights ? brightLock : dimLock;
         if (held == want) return;
         want.acquire();
         if (held != null) held.release();
@@ -263,7 +285,7 @@ final class PhonePower {
     private void blank() {
         // asleep (the power button, or going to sleep right now): nothing to darken, and not a
         // darkening that the flicker guard should count
-        if (!dark || fights || !pm.isInteractive()) return;
+        if (!dark || lit || fights || !pm.isInteractive()) return;
         Display d = dm.getDisplay(Display.DEFAULT_DISPLAY);
         if (d != null && d.getState() == Display.STATE_OFF) return;
         long now = SystemClock.uptimeMillis();

@@ -389,8 +389,7 @@ public final class MainActivity extends Activity implements Shell.Listener {
         if (!onCar && group != 0 && !Prefs.keepPhoneOn(this) && !Prefs.darkNoteHidden(this)) {
             View c = card(R.drawable.ic_phone_sleep,
                     group == 1 ? "El celular se oscurece en el auto" : "El celular puede oscurecerse en el auto",
-                    "Mientras el auto muestra BecasAuto, el celular queda activo con la pantalla apagada. Es a propósito: "
-                            + "vuelve al salir. Para dejarla encendida: ⋮ → Mantener encendido el celular.",
+                    "Puedes apagarlo y bloquearlo: la imagen sigue en el auto o la computadora. Si necesitas usarlo mientras tanto, presiona dos veces el botón de encendido. Para dejarla encendida: ⋮ → Mantener encendido el celular.",
                     Ui.textButton(this, "Entendido"), v -> {
                         Prefs.hideDarkNote(this);
                         refresh();

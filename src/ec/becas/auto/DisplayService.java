@@ -665,6 +665,7 @@ public final class DisplayService extends IDisplayService.Stub {
                 phone.keep(carOn);
             }
             carLock(carOn && ownGroup);
+            watchCar();
         } catch (Throwable t) {
             lastError = "phone power: " + describe(t);
             Log.w(TAG, lastError, t);
@@ -672,6 +673,30 @@ public final class DisplayService extends IDisplayService.Stub {
     }
 
     /** The car display's wake lock belongs to its display id: a new display needs a new one. */
+    // en algunos celulares el boton de encendido duerme tambien la pantalla virtual, aunque tenga
+    // su propio grupo: se la vuelve a despertar sin tocar la del celular
+    private final Handler carWatch = new Handler(Looper.getMainLooper());
+    private final Runnable carCheck = this::carCheck;
+
+    private void watchCar() {
+        carWatch.removeCallbacks(carCheck);
+        if (carOn && ownGroup) carWatch.postDelayed(carCheck, 500);
+    }
+
+    private synchronized void carCheck() {
+        if (!carOn || !ownGroup || display == null) return;
+        try {
+            if (display.getDisplay().getState() == Display.STATE_OFF) {
+                Log.i(TAG, "car display went to sleep with the phone: woken again");
+                dropCarLock();
+                carLock(true);
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "car display check", t);
+        }
+        watchCar();
+    }
+
     private void dropCarLock() {
         if (carLock != null && carLock.isHeld()) carLock.release();
         carLock = null;
