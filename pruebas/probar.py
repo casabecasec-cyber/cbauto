@@ -36,7 +36,15 @@ def a():
 step('abre',a)
 def b():
     say('wifi',sh('dumpsys wifi | grep -m2 -E "Wi-Fi is|mWifiInfo"'))
-    sh('settings put global development_settings_enabled 1'); main(); sh(f'pm grant {P} android.permission.POST_NOTIFICATIONS'); time.sleep(1)
+    sh('am start -a android.settings.DEVICE_INFO_SETTINGS'); time.sleep(5)
+    for _ in range(8):
+        n=[x for x in nodes() if (x.get('text') or '')=='Build number']
+        if n:
+            q,w,e,r=map(int,re.findall(r'\d+',n[0].get('bounds')))
+            for _ in range(9): sh(f'input tap {(q+e)//2} {(w+r)//2}')
+            break
+        sh('input swipe 540 1800 540 600 300'); time.sleep(1)
+    say('desarrollador',sh('settings get global development_settings_enabled')); main(); sh(f'pm grant {P} android.permission.POST_NOTIFICATIONS'); time.sleep(1)
     say('conectar',tap('^Conectar$')); time.sleep(6); shot('2-ajustes'); say(texts()[:40]); say(sh('dumpsys activity activities | grep -E "topResumed|ResumedActivity"')); say(log('ActivityTaskManager.*(START|abort|Background)'))
     if not any('eveloper' in t for t in texts()): sh('am start -a android.settings.APPLICATION_DEVELOPMENT_SETTINGS'); time.sleep(5); say('abierto a mano',texts()[:10])
     for _ in range(12):

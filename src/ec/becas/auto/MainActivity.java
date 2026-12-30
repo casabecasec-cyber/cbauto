@@ -521,6 +521,13 @@ public final class MainActivity extends Activity implements Shell.Listener {
             requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, ASK_NOTIFY);
             return;
         }
+        if (!developer()) {
+            // sin las opciones de desarrollador no hay depuracion inalambrica que abrir
+            android.widget.Toast.makeText(this, "Toca siete veces «Número de compilación» y vuelve a BecasAuto.",
+                    android.widget.Toast.LENGTH_LONG).show();
+            startActivity(new Intent(android.provider.Settings.ACTION_DEVICE_INFO_SETTINGS));
+            return;
+        }
         Emparejar.begin(this);
         openDebugging();
     }
