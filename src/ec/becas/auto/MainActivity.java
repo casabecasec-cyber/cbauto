@@ -39,6 +39,7 @@ public final class MainActivity extends Activity implements Shell.Listener {
             MENU_NAV_SIDE = 8, MENU_POINTER = 9, MENU_STRETCH = 10,
             MENU_RESOLUTION = 11;
 
+    private static final int PICK = 9;
     private LinearLayout cards;
     private TextView section, sectionCount, heroLine;
     private View empty;
@@ -58,6 +59,7 @@ public final class MainActivity extends Activity implements Shell.Listener {
         cards.setOrientation(LinearLayout.VERTICAL);
         header.addView(hero());
         header.addView(cards);
+        header.addView(shortcuts());
 
         LinearLayout sec = new LinearLayout(this);
         sec.setOrientation(LinearLayout.HORIZONTAL);
@@ -467,21 +469,90 @@ public final class MainActivity extends Activity implements Shell.Listener {
         return r;
     }
 
+    /** Dos accesos: usarla en otra pantalla y cambiar el fondo. */
+    private View shortcuts() {
+        LinearLayout r = new LinearLayout(this);
+        r.setPadding(dp(16), dp(12), dp(16), 0);
+        shortcut(r, R.drawable.ic_card, "Computadora\ny monitor", new int[]{0xFF2563EB, 0xFF06B6D4}, v -> startActivity(new Intent(this, Pantallas.class)));
+        View gap = new View(this);
+        r.addView(gap, new LinearLayout.LayoutParams(dp(12), 1));
+        shortcut(r, R.drawable.ic_car, "Fondo de\npantalla", new int[]{0xFFDB2777, 0xFF7C3AED}, v -> background());
+        return r;
+    }
+
+    private void shortcut(LinearLayout r, int icon, String label, int[] colors, View.OnClickListener l) {
+        LinearLayout b = new LinearLayout(this);
+        b.setGravity(Gravity.CENTER_VERTICAL);
+        b.setPadding(dp(16), dp(14), dp(12), dp(14));
+        b.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x55FFFFFF),
+                Ui.gradient(colors, dp(20)), null));
+        ImageView i = new ImageView(this);
+        i.setImageDrawable(Ui.icon(this, icon, 0xFFFFFFFF));
+        b.addView(i, new LinearLayout.LayoutParams(dp(28), dp(28)));
+        TextView t = Ui.text(this, label, 15, true, 0xFFFFFFFF);
+        t.setPadding(dp(12), 0, 0, 0);
+        b.addView(t);
+        b.setOnClickListener(l);
+        r.addView(b, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+    }
+
+    private void background() {
+        String[] choices = {"Auto futurista", "Elegir una imagen mía", Fondo.animated(this) ? "Quitar la animación" : "Animar el fondo"};
+        new AlertDialog.Builder(this).setTitle("Fondo de pantalla").setItems(choices, (d, w) -> {
+            if (w == 0) {
+                Fondo.useDefault(this);
+                toast("Fondo: auto futurista");
+            } else if (w == 1) {
+                startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), PICK);
+            } else {
+                Fondo.setAnimated(this, !Fondo.animated(this));
+                toast(Fondo.animated(this) ? "Fondo animado" : "Fondo quieto");
+            }
+        }).setNegativeButton("Cerrar", null).show();
+    }
+
+    private void toast(String s) {
+        android.widget.Toast.makeText(this, s, android.widget.Toast.LENGTH_LONG).show();
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request != PICK || result != RESULT_OK || data == null || data.getData() == null) return;
+        Uri u = data.getData();
+        new Thread(() -> {
+            String m;
+            try {
+                Fondo.use(this, u);
+                m = "Listo: ya es tu fondo";
+            } catch (Exception | OutOfMemoryError e) {
+                m = "No se pudo usar esa imagen. Prueba con otra.";
+            }
+            String s = m;
+            runOnUiThread(() -> toast(s));
+        }, "becasauto-fondo").start();
+    }
+
     /** La portada: marca y, de un vistazo, si ya esta lista para el auto. */
     private View hero() {
         LinearLayout h = new LinearLayout(this);
         h.setOrientation(LinearLayout.VERTICAL);
-        h.setPadding(dp(20), dp(20), dp(20), dp(20));
-        h.setBackground(Ui.gradient(Ui.BRAND, dp(24)));
+        h.setPadding(dp(20), dp(18), dp(20), dp(116));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.setMargins(dp(16), dp(12), dp(16), 0);
-        h.setLayoutParams(lp);
-        h.addView(Ui.text(this, "BecasAuto", 26, true, 0xFFFFFFFF));
+        FrameLayout f = new FrameLayout(this);
+        f.setLayoutParams(lp);
+        f.setClipToOutline(true);
+        f.setBackground(Ui.round(0xFF070316, dp(26)));
+        f.addView(new Fondo(this), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        f.addView(h);
+        h.addView(Ui.text(this, "BecasAuto", 28, true, 0xFFFFFFFF));
         heroLine = Ui.text(this, "", 15, false, 0xFFFFFFFF);
         heroLine.setPadding(0, dp(4), 0, 0);
+        heroLine.setShadowLayer(dp(6), 0, 0, 0xFF000000);
         h.addView(heroLine);
-        return h;
+        return f;
     }
 
     private View emptyState() {

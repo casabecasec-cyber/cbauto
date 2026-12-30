@@ -75,6 +75,18 @@ def d():
     for i in range(8): subprocess.run(['adb','emu','geo','fix','-78.47','-0.18','2800','8','0'],capture_output=True); time.sleep(1)
     time.sleep(1); car('13-auto-detenido'); say(log('auto en marcha|auto detenido|FATAL|AnyAuto.shell'))
 step('pantalla del auto',d)
+def h():
+    sh(f'am broadcast -n {P}/.Headless --ez stop true'); time.sleep(1)
+    main(); sh('input swipe 540 600 540 1900 200'); time.sleep(1); shot('17-principal')
+    say('abre pantallas',tap('Computadora')); time.sleep(2); say('enciende',tap('^Encender$')); time.sleep(4); shot('18-pantallas'); t=texts(); say(t)
+    pin=next((x for x in t if re.fullmatch(r'\d{6}',x)),None); say('PIN',pin)
+    subprocess.run(['adb','forward','tcp:8765','tcp:8765'])
+    say(subprocess.run(['node','pruebas/pc.js',pin or '000000'],capture_output=True,text=True,timeout=120).stdout)
+    say(log('BecasAuto.pc|AnyAuto: opened|car screen')); shot('19-pantallas-conectada')
+    tap('^Apagar$'); sh('settings put global overlay_display_devices 1280x720/213'); time.sleep(7); shot('20-monitor'); say(texts()); say(log('E/AndroidRuntime'))
+    sh('input swipe 300 1100 700 1000 400'); time.sleep(1); sh('input tap 500 1200'); time.sleep(3); shot('21-monitor-clic')
+    sh('settings delete global overlay_display_devices'); time.sleep(2); sh('input keyevent 4'); time.sleep(1)
+step('computadora y monitor',h)
 def e():
     sh('am force-stop com.android.settings')
     sh(f'am broadcast -n {P}/.Headless --ez stop true'); time.sleep(2); pid=sh(f'pidof {P}'); sh(f'am force-stop {P}'); time.sleep(4); say('tras cerrar, motor:',sh('ps -A | grep becasauto_motor')); main(); time.sleep(6); say(log('BecasAuto.motor|motor propio')); say(texts()[:8])

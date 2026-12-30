@@ -97,5 +97,8 @@ interface IDisplayService {
 
     // Abre el instalador del sistema como usuario shell. resultTo: la actividad que espera el
     // resultado (Android 14 y anteriores) o null. Devuelve "ok" o el motivo.
+    // Texto del teclado de la computadora, en el campo elegido.
+    oneway void text(String s) = 22;
+
     String startInstaller(in Intent intent, in IBinder resultTo, int requestCode) = 21;
 }

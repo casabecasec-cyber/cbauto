@@ -1,0 +1,12 @@
+const {chromium}=require('playwright-core');(async()=>{
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome'}),p=await b.newPage({viewport:{width:1280,height:720}});
+p.on('console',m=>console.log('consola',m.text()));p.on('pageerror',e=>console.log('ERROR',e.message));
+await p.goto('http://127.0.0.1:8765/');await p.waitForTimeout(1500);await p.screenshot({path:'r/30-pc-pin.png'});
+await p.fill('#pin','999999'===process.argv[2]?'111111':'999999');await p.click('form button');await p.waitForTimeout(2000);console.log('pin malo:',await p.textContent('#error'));
+await p.fill('#pin',process.argv[2]);await p.click('form button');await p.waitForTimeout(9000);
+const st=()=>p.evaluate(()=>{const v=document.getElementById('v');return{w:v.videoWidth,h:v.videoHeight,t:v.currentTime,q:v.getVideoPlaybackQuality().totalVideoFrames,atraso:v.buffered.length?v.buffered.end(v.buffered.length-1)-v.currentTime:null,err:document.getElementById('error').textContent}});
+console.log(JSON.stringify(await st()));await p.screenshot({path:'r/31-pc-inicio.png'});
+const f0=(await st()).q;await p.waitForTimeout(3000);console.log('cuadros en 3 s:',(await st()).q-f0);
+await p.mouse.click(1195,620);await p.waitForTimeout(3000);await p.screenshot({path:'r/32-pc-todas.png'});
+await p.mouse.move(600,500);await p.mouse.wheel(0,300);await p.waitForTimeout(1200);await p.screenshot({path:'r/33-pc-rueda.png'});
+console.log(JSON.stringify(await st()));await b.close()})().catch(e=>{console.log('FALLO',e.message);process.exit(1)})

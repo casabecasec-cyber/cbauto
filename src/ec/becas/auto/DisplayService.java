@@ -832,6 +832,25 @@ public final class DisplayService extends IDisplayService.Stub {
         }
     }
 
+    @Override
+    public void text(String t) {
+        int id = displayId;
+        if (id < 0 || t == null || t.length() > 500) return;
+        KeyCharacterMap map = KeyCharacterMap.load(KeyCharacterMap.VIRTUAL_KEYBOARD);
+        for (char ch : t.toCharArray()) {
+            KeyEvent[] keys = map.getEvents(new char[]{ch});
+            if (keys == null) { // sin tecla propia (ñ, €…): el caracter tal cual
+                inject(new KeyEvent(SystemClock.uptimeMillis(), String.valueOf(ch), KeyCharacterMap.VIRTUAL_KEYBOARD, 0), id);
+                continue;
+            }
+            for (KeyEvent k : keys) {
+                long now = SystemClock.uptimeMillis();
+                inject(new KeyEvent(now, now, k.getAction(), k.getKeyCode(), 0, k.getMetaState(),
+                        KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_KEYBOARD), id);
+            }
+        }
+    }
+
     private void inject(InputEvent e, int id) {
         try {
             if (inject == null) {

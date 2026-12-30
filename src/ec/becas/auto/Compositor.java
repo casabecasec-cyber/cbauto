@@ -548,7 +548,7 @@ final class Compositor implements SurfaceTexture.OnFrameAvailableListener {
         TextPaint label = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
         label.setTextSize(12 * s);
         label.setTextAlign(android.graphics.Paint.Align.CENTER);
-        float labelGap = 4 * s;
+        float labelGap = 9 * s;
         Paint.FontMetrics fm = label.getFontMetrics();
         float labelH = fm.descent - fm.ascent;
         boolean labels = slot >= glyph + labelGap + labelH + 12 * s && label.measureText("Teclado") <= w - 4 * s;
@@ -567,12 +567,13 @@ final class Compositor implements SurfaceTexture.OnFrameAvailableListener {
             boolean on = navAppOpen || i == NAV_APPS;
             int fg = on ? NAV_COLORS[i] : 0x55FFFFFF;
             float top = navSkip + pad + i * slot;
-            if (i == navPressed && on) {
-                float in = 6 * s;
-                cv.drawRoundRect(in, top + in / 2, w - in, top + slot - in / 2, 12 * s, 12 * s, press);
-            }
             float block = glyph + (labels ? labelGap + labelH : 0);
             float y = top + (slot - block) / 2f;
+            if (on) {
+                press.setColor((NAV_COLORS[i] & 0x00FFFFFF) | (i == navPressed ? 0x73000000 : 0x2E000000));
+                float rad = Math.min(glyph * .92f, slot * .42f);
+                cv.drawCircle(w / 2f, y + glyph / 2f, rad, press);
+            }
             Drawable d = context.getDrawable(i == NAV_HIDE && navRight ? NAV_HIDE_RIGHT : NAV_ICONS[i]).mutate();
             d.setTint(fg);
             int gx = (w - glyph) / 2;

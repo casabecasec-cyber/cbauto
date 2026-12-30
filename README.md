@@ -11,6 +11,8 @@ bajo la misma licencia, [GPL-3.0](LICENSE), sin garantía.
 - Menú de inicio propio en la pantalla del auto: a color, por categorías, sin límite de apps.
 - Muestra todas las apps desde el primer día, las más usadas primero.
 - Modo conducción: en marcha solo quedan mapas y música (velocidad del GPS del celular).
+- Portada animada con un auto futurista original, o con una imagen propia.
+- En el navegador de una computadora (mismo WiFi, con PIN) y en monitores Miracast o por cable.
 - Motor propio: ya no necesita Shizuku ni UnknownAuto en Android 11 o superior. Se empareja con
   el mismo celular, arranca solo tras un reinicio (con WiFi) y se reinstala para Android Auto.
 - Se quitó el actualizador.
@@ -31,6 +33,7 @@ USB. Solo acepta a esta app y solo se conecta a 127.0.0.1. Deja encendida la dep
 - AnyAuto y el método de instalación de UnknownAuto (MIT), Copyright (C) 2026 GitMag.
 - [LibADB Android](https://github.com/MuntashirAkon/libadb-android) (GPL-3.0 o Apache-2.0),
   modificada: usa `javax.crypto` en vez de BouncyCastle.
+- [jMuxer](https://github.com/samirkumardas/jmuxer) (MIT).
 - [SPAKE2-Java](https://github.com/MuntashirAkon/spake2-java) (LGPL-3.0).
 
 Los textos están en `licencias/`.

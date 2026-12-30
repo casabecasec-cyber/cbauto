@@ -28,6 +28,9 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <!-- Escritorio: BecasAuto en el navegador de una computadora del mismo WiFi -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Instalar: solo reinstala esta misma app -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
@@ -124,6 +127,16 @@
             android:name=".Headless"
             android:exported="true"
             android:permission="android.permission.DUMP" />
+
+        <!-- computadora y monitor -->
+        <activity
+            android:name=".Pantallas"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden" />
+        <service
+            android:name=".Escritorio"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
 
         <!-- el motor propio -->
         <provider

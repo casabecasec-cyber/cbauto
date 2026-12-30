@@ -42,6 +42,14 @@ public final class HelpActivity extends Activity {
         para(col, "La barra lateral tiene Atrás, Apps (vuelve al inicio), Teclado, Cerrar y Ocultar. Si la ocultas, el botón redondo de Android Auto la devuelve.");
         para(col, "Con el auto en marcha solo quedan mapas y música. Lo demás vuelve al detenerte. Es para que no te distraigas: no se puede desactivar.");
 
+        heading(col, "En una computadora o un monitor");
+        para(col, "Computadora: en Computadora y monitor toca Encender. En el navegador de la computadora escribe la dirección y el PIN. Las dos deben estar en el mismo WiFi. El clic derecho es Atrás.");
+        para(col, "Monitor o televisor con Miracast: toca Buscar y elige la pantalla. El celular pasa a ser el control.");
+        para(col, "Se usa en una pantalla a la vez: si abres BecasAuto en el auto, el auto tiene prioridad.");
+
+        heading(col, "Fondo de pantalla");
+        para(col, "En la pantalla principal toca Fondo de pantalla: el auto futurista, una imagen tuya o el fondo sin animación.");
+
         heading(col, "Imagen y fluidez");
         para(col, "Si notas retraso, deja ⋮ → Resolución de imagen en «La del auto». Para video más nítido con el auto estacionado, prueba 720p o 1080p.");
         para(col, "La conexión la hace Android Auto: Bluetooth encuentra el auto y WiFi lleva la imagen. Ten los dos encendidos.");

@@ -345,6 +345,77 @@ public final class Mirror implements Touch.Sink, Shell.Listener {
         });
     }
 
+    // ------------------------------------------------------------------ computadora y monitor
+
+    private static volatile Mirror deskShowing;
+    private volatile boolean desk, deskPhoneOn;
+    private long deskDown;
+    private boolean deskOnBar;
+
+    /**
+     * Esta pantalla es la de una computadora o un monitor: con la barra de botones, sin el modo
+     * conduccion. phoneOn: la pantalla del celular sigue encendida (hace de control).
+     */
+    void asDesk(boolean phoneOn) {
+        desk = true;
+        deskPhoneOn = phoneOn;
+        deskShowing = this;
+        setNav(new Nav() {
+            @Override
+            public void apps() {
+                openHome();
+            }
+
+            @Override
+            public void message(String text, boolean longer) {
+                android.widget.Toast.makeText(context, text, android.widget.Toast.LENGTH_LONG).show();
+            }
+        });
+        openHome();
+    }
+
+    static boolean deskShowing() {
+        return deskShowing != null && carShowing == null;
+    }
+
+    /** El raton o el control: un dedo en ese punto de la pantalla (ACTION_DOWN, MOVE o UP). */
+    void deskTouch(int action, float x, float y) {
+        long now = SystemClock.uptimeMillis();
+        io.post(() -> {
+            if (action == MotionEvent.ACTION_DOWN) {
+                deskOnBar = navBar.contains((int) x, (int) y);
+                deskDown = now;
+            }
+            if (deskOnBar) {
+                if (action == MotionEvent.ACTION_UP) tap(x, y);
+                return;
+            }
+            if (deskDown == 0) return;
+            float cx = clamp(x, content.left, content.right - 1), cy = clamp(y, content.top, content.bottom - 1);
+            MotionEvent e = MotionEvent.obtain(deskDown, now, action,
+                    (cx - content.left) * contentScale, (cy - content.top) * contentScale, 0);
+            e.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
+            inject(e);
+            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) deskDown = 0;
+        });
+    }
+
+    /** La rueda del raton: pasos hacia arriba (v) o hacia la izquierda (h). */
+    void deskWheel(float x, float y, float v, float h) {
+        io.post(() -> {
+            if (!content.contains((int) x, (int) y)) return;
+            inject(Touch.wheel((x - content.left) * contentScale, (y - content.top) * contentScale, v, h));
+        });
+    }
+
+    void deskKey(int code) {
+        io.post(() -> call(s -> s.key(code)));
+    }
+
+    void deskText(String t) {
+        io.post(() -> call(s -> s.text(t)));
+    }
+
     /** El menu de inicio de BecasAuto en la pantalla del auto. */
     public void openHome() {
         open(HomeActivity.component(context));
@@ -352,9 +423,9 @@ public final class Mirror implements Touch.Sink, Shell.Listener {
 
     /** Una app tocada en el menu de inicio: se abre en la pantalla donde esta el menu. */
     static boolean openFromHome(Context c, ComponentName cn) {
-        Mirror m = carShowing != null ? carShowing : newest;
+        Mirror m = carShowing != null ? carShowing : deskShowing != null ? deskShowing : newest;
         if (m == null) return false;
-        Prefs.setLast(c, cn);
+        if (m.car) Prefs.setLast(c, cn);
         Prefs.addOpen(c, cn);
         m.open(cn);
         return true;
@@ -680,6 +751,10 @@ public final class Mirror implements Touch.Sink, Shell.Listener {
                 closeApp();
                 break;
             case Compositor.NAV_HIDE:
+                if (desk) { // aqui no hay boton de Android Auto que la devuelva
+                    openHome();
+                    break;
+                }
                 Prefs.setNavBar(context, false);
                 applyContent();
                 main.post(listener::onMirrorChanged);
@@ -703,9 +778,9 @@ public final class Mirror implements Touch.Sink, Shell.Listener {
                 return;
             }
             // al cerrar una app se vuelve al menu de inicio, no a una pantalla negra
-            app = car ? HomeActivity.component(context) : null;
+            app = car || desk ? HomeActivity.component(context) : null;
             launched = null;
-            Prefs.clearLast(context);
+            if (car) Prefs.clearLast(context);
             relayout();
             main.post(listener::onMirrorChanged);
         });
@@ -824,6 +899,7 @@ public final class Mirror implements Touch.Sink, Shell.Listener {
         Shell.removeListener(this);
         if (carShowing == this) setCarShowing(null);
         if (newest == this) newest = null;
+        if (deskShowing == this) deskShowing = null;
         io.post(() -> {
             touch.cancel();
             IDisplayService s = pushedTo;
@@ -1020,7 +1096,7 @@ public final class Mirror implements Touch.Sink, Shell.Listener {
         int skip = 0;
         boolean right = Prefs.navRight(context);
         // full-width view only; with no app open there is nothing to cover, so the bar stays
-        if (car && (Prefs.navBar(context) || app == null) && r.width() >= screenW * 0.8f) {
+        if ((car && Prefs.navBar(context) || desk || app == null && car) && r.width() >= screenW * 0.8f) {
             int bw = Compositor.navWidth(screenW, dpi);
             // the bar itself goes to the top; its buttons start below Android Auto's button
             skip = navSkip(r, right);
@@ -1232,21 +1308,21 @@ public final class Mirror implements Touch.Sink, Shell.Listener {
             }
             // the car: where the setting says; the preview: on the phone, since a finger on the
             // phone takes the focus and would close a keyboard on the display (DisplayService)
-            Boolean keyboard = car && Prefs.keyboardOnCar(context);
+            Boolean keyboard = desk || car && Prefs.keyboardOnCar(context);
             if (!keyboard.equals(pushedKeyboard)) {
                 s.keyboardHere(keyboard);
                 pushedKeyboard = keyboard;
             }
-            Boolean phoneOn = car && Prefs.keepPhoneOn(context);
+            Boolean phoneOn = desk ? deskPhoneOn : car && Prefs.keepPhoneOn(context);
             if (!phoneOn.equals(pushedPhoneOn)) {
                 s.phoneScreenOn(phoneOn);
                 pushedPhoneOn = phoneOn;
             }
             boolean keep = screen != null || hold;
-            if (car && pushedKeep != keep) {
+            if ((car || desk) && pushedKeep != keep) {
                 pushedKeep = keep;
                 s.keepRunning(keep);
-                if (keep) setCarShowing(this);
+                if (keep && car) setCarShowing(this);
                 else if (carShowing == this) setCarShowing(null);
                 io.removeCallbacks(checkFights);
                 if (keep) io.postDelayed(checkFights, FIGHT_CHECK_MS);
