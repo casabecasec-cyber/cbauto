@@ -17,8 +17,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Modo conduccion: con el auto en marcha, en su pantalla solo quedan mapas y musica (y el menu de
- * inicio). La velocidad sale del GPS del celular y no se guarda ni se envia: la app no pide
- * INTERNET. Sin permiso o con la ubicacion apagada no se puede saber si el auto se mueve, asi que
+ * inicio). La velocidad sale del GPS del celular y no se guarda ni se envia. Sin permiso o con la ubicacion apagada no se puede saber si el auto se mueve, asi que
  * se trata como si estuviera en marcha. Si hay permiso pero aun no hay senal (un garaje), se
  * trata como detenido.
  */

@@ -12,22 +12,36 @@
     <uses-permission android:name="androidx.car.app.ACCESS_SURFACE" />
     <!-- bind DisplayService as the shell user through Shizuku -->
     <uses-permission android:name="moe.shizuku.manager.permission.API_V23" />
-    <!-- MotionGuard: la velocidad del GPS, para dejar solo mapas y musica con el auto en marcha.
-         La app no pide INTERNET: la ubicacion no puede salir del celular. -->
+    <!-- MotionGuard: la velocidad del GPS, para dejar solo mapas y musica con el auto en marcha. No se guarda ni se envia. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 
+    <!-- Motor: la conexion del celular consigo mismo (127.0.0.1) por Depuracion inalambrica.
+         WRITE_SECURE_SETTINGS lo concede el propio motor la primera vez -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <!-- Instalar: solo reinstala esta misma app -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
     <queries>
+        <intent>
+            <action android:name="android.intent.action.INSTALL_PACKAGE" />
+            <data android:scheme="content" android:mimeType="application/vnd.android.package-archive" />
+        </intent>
         <!-- the apps that can be put in the car: everything with a launcher icon -->
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
         <package android:name="moe.shizuku.privileged.api" />
-        <!-- "Open UnknownAuto" when it is installed (install-for-the-car guidance) -->
-        <package android:name="com.mag.unknownauto" />
     </queries>
 
     <application
@@ -110,6 +124,33 @@
             android:name=".Headless"
             android:exported="true"
             android:permission="android.permission.DUMP" />
+
+        <!-- el motor propio -->
+        <provider
+            android:name=".MotorProvider"
+            android:authorities="ec.becas.auto.motor"
+            android:exported="true" />
+        <service
+            android:name=".Emparejar"
+            android:exported="false"
+            android:foregroundServiceType="shortService" />
+        <service
+            android:name=".Reinicio"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <receiver
+            android:name=".Reinicio$Aviso"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+        <!-- le presta al instalador del sistema el APK propio -->
+        <provider
+            android:name=".Instalar"
+            android:authorities="ec.becas.auto.apk"
+            android:exported="false"
+            android:grantUriPermissions="true" />
 
         <!-- Shizuku client: receives the Shizuku binder so the user service can be bound -->
         <provider

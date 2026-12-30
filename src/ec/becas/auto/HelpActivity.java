@@ -7,7 +7,6 @@ import android.os.Bundle;
 import android.view.MenuItem;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
-import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -27,11 +26,16 @@ public final class HelpActivity extends Activity {
         col.setPadding(dp(16), dp(8), dp(16), dp(16));
 
         heading(col, "Preparación");
-        para(col, "1. Instala Shizuku e inícialo: Depuración inalámbrica y luego Iniciar. Se repite cada vez que reinicias el celular.");
-        para(col, "2. Abre BecasAuto y toca Permitir en la tarjeta de Shizuku.");
-        para(col, "3. Instala BecasAuto con UnknownAuto: Android Auto solo muestra apps instaladas como si vinieran de Google Play.");
-        para(col, "4. Permite la ubicación todo el tiempo para el modo conducción.");
-        para(col, "5. En el auto, abre BecasAuto desde el menú de Android Auto.");
+        para(col, "1. Conectar (una sola vez): con WiFi, toca Conectar, enciende Depuración inalámbrica en Ajustes, elige «Vincular dispositivo con código» y escribe los seis números en la notificación.");
+        para(col, "2. Instalar para el auto: BecasAuto se reinstala como la pide Android Auto. Se repite tras cada actualización.");
+        para(col, "3. Permite la ubicación todo el tiempo para el modo conducción.");
+        para(col, "4. En el auto, abre BecasAuto desde el menú de Android Auto.");
+
+        heading(col, "El motor");
+        para(col, "Es la parte que abre tus apps en la pantalla del auto. Usa los mismos permisos que una computadora conectada por USB, solo dentro de tu celular.");
+        para(col, "Si reinicias el celular, vuelve a arrancar solo al conectarse a un WiFi conocido. Si no, abre BecasAuto y toca Iniciar.");
+        para(col, "Para que no se cierre, la depuración USB queda encendida. Si conectas el celular a una computadora desconocida, no aceptes el aviso de depuración.");
+        para(col, "Para quitarlo todo: desinstala BecasAuto, reinicia el celular y apaga las Opciones de desarrollador.");
 
         heading(col, "En el auto");
         para(col, "El menú de inicio muestra tus apps, las más usadas primero. Las categorías de arriba las filtran.");
@@ -51,14 +55,7 @@ public final class HelpActivity extends Activity {
         para(col, "Probar no está disponible mientras el auto muestra BecasAuto.");
 
         heading(col, "Licencia");
-        para(col, "BecasAuto es una versión modificada de AnyAuto (© 2026 GitMag), software libre bajo la licencia GPL 3.0, sin garantía.");
-
-        Button ua = Ui.textButton(this, MainActivity.unknownAutoLabel(this));
-        ua.setOnClickListener(v -> MainActivity.openUnknownAuto(this));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = dp(16);
-        col.addView(ua, lp);
+        para(col, "BecasAuto es una versión modificada de AnyAuto (© 2026 GitMag) e incluye LibADB y SPAKE2-Java (© Muntashir Al-Islam) y el método de UnknownAuto (© 2026 GitMag). Es software libre bajo la licencia GPL 3.0, sin garantía.");
 
         ScrollView scroll = new ScrollView(this);
         scroll.addView(col);

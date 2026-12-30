@@ -3,6 +3,7 @@
 package ec.becas.auto;
 
 import android.content.ComponentName;
+import android.content.Intent;
 import android.view.MotionEvent;
 import android.view.Surface;
 
@@ -82,4 +83,19 @@ interface IDisplayService {
     // (package names). It counts only on screens that ignore apps' orientation (the car's, not
     // the phone's own), and only for activities started after it is set. Returns "ok" or the error.
     String stretchApps(in String[] put, in String[] remove) = 17;
+
+    // ---- solo con el motor propio (MotorMain), salvo startInstaller, que sirve con los dos
+
+    // La version de la app con la que arranco este motor (PackageInfo.versionCode).
+    int motorVersion() = 18;
+
+    // El proceso de la app: cuando muere, el motor suelta la pantalla y espera a que vuelva.
+    void client(in IBinder app) = 19;
+
+    // La app se actualizo: arranca el motor nuevo desde su APK y termina este.
+    oneway void replace(String apk) = 20;
+
+    // Abre el instalador del sistema como usuario shell. resultTo: la actividad que espera el
+    // resultado (Android 14 y anteriores) o null. Devuelve "ok" o el motivo.
+    String startInstaller(in Intent intent, in IBinder resultTo, int requestCode) = 21;
 }

@@ -1351,6 +1351,12 @@ public final class Mirror implements Touch.Sink, Shell.Listener {
     /** The car's and the phone's wording for a Shizuku state (no problem while connecting). */
     static Problem shellProblem(Shell.State st) {
         switch (st) {
+            case NOT_PAIRED:
+                return new Problem("Falta conectar BecasAuto", "Ábrela en el celular y toca Conectar.");
+            case MOTOR_OFF:
+                return new Problem("El motor está apagado", "Abre BecasAuto en el celular, con WiFi, y toca Iniciar.");
+            case STARTING:
+                return new Problem("Iniciando…", "Espera unos segundos.");
             case NO_SHIZUKU:
                 return new Problem("Falta instalar Shizuku", "Instálalo en el celular e inícialo.");
             case NOT_RUNNING: {

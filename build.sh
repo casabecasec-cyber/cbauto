@@ -23,8 +23,8 @@ JAR=$SDK/platforms/android-$COMPILE_SDK/android.jar
 
 APP_ID=ec.becas.auto
 TARGET_SDK=35
-VERSION_CODE=100
-VERSION_NAME=1.0
+VERSION_CODE=110
+VERSION_NAME=1.1
 APK=becasauto.apk
 
 if [ "$1" = "clean" ]; then rm -rf build $APK; echo "removed build/"; exit 0; fi
@@ -112,7 +112,7 @@ for f in build/dex/classes*.dex; do $BT/dexdump "$f" | LC_ALL=C sed -n 's/^  Cla
 for c in Landroidx/car/app/CarAppService\; Landroidx/car/app/navigation/model/NavigationTemplate\; \
          Lrikka/shizuku/Shizuku\; Lrikka/shizuku/ShizukuProvider\; Lec/becas/auto/R\; \
          Lec/becas/auto/DisplayService\; Lec/becas/auto/IDisplayService\$Stub\; \
-         Lec/becas/auto/car/AnyAutoService\; Lec/becas/auto/HomeActivity\; Lec/becas/auto/MotionGuard\; Lec/becas/auto/Touch\; Lkotlin/Unit\;; do
+         Lec/becas/auto/car/AnyAutoService\; Lec/becas/auto/HomeActivity\; Lec/becas/auto/MotionGuard\; Lec/becas/auto/MotorMain\; Lec/becas/auto/MotorProvider\; Lorg/lsposed/hiddenapibypass/HiddenApiBypass\; Lec/becas/auto/Touch\; Lkotlin/Unit\;; do
     grep -qxF "$c" build/dex-classes.txt || { echo "missing from dex: $c" >&2; exit 1; }
 done
 # the Car App Library reads this jar resource at start-up; without it the host shows a black screen

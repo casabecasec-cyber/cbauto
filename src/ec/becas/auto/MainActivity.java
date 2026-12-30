@@ -35,8 +35,6 @@ import java.util.List;
  * the overflow menu.
  */
 public final class MainActivity extends Activity implements Shell.Listener {
-    static final String UNKNOWNAUTO = "com.mag.unknownauto";
-    static final String UNKNOWNAUTO_RELEASES = "https://github.com/GitMag/UnknownAuto/releases/latest";
     private static final int MENU_HELP = 1, MENU_INSTALL = 2, MENU_KEYBOARD = 3, MENU_FULL = 4, MENU_PHONE_ON = 5,
             MENU_NAV_SIDE = 8, MENU_POINTER = 9, MENU_STRETCH = 10,
             MENU_RESOLUTION = 11;
@@ -137,6 +135,11 @@ public final class MainActivity extends Activity implements Shell.Listener {
 
     @Override
     public void onRequestPermissionsResult(int code, String[] names, int[] results) {
+        if (code == ASK_NOTIFY && results.length > 0) {
+            if (results[0] == PackageManager.PERMISSION_GRANTED) connectMotor();
+            else android.widget.Toast.makeText(this, "Permite las notificaciones: ahí se escribe el código.",
+                    android.widget.Toast.LENGTH_LONG).show();
+        }
         refresh();
     }
 
@@ -269,9 +272,9 @@ public final class MainActivity extends Activity implements Shell.Listener {
             new AlertDialog.Builder(this)
                     .setTitle(installedForCar(this) ? "Instalada para el auto" : "Falta instalarla para el auto")
                     .setMessage(installedForCar(this)
-                            ? "Android Auto ya acepta BecasAuto. Cuando la actualices, instálala otra vez con UnknownAuto."
+                            ? "Android Auto ya acepta BecasAuto. Después de cada actualización hay que repetir este paso."
                             : INSTALL_BODY)
-                    .setPositiveButton(unknownAutoLabel(this), (d, w) -> openUnknownAuto(this))
+                    .setPositiveButton("Instalar", (d, w) -> installForCar())
                     .setNegativeButton("Cerrar", null)
                     .show();
             return true;
@@ -280,7 +283,7 @@ public final class MainActivity extends Activity implements Shell.Listener {
     }
 
     private static final String INSTALL_BODY = "Android Auto solo muestra apps instaladas como si vinieran de Google Play. "
-            + "Vuelve a instalar BecasAuto con UnknownAuto para verla en tu auto.";
+            + "BecasAuto se vuelve a instalar a sí misma de esa forma: toca Instalar y confirma. No pierdes nada.";
 
     // ------------------------------------------------------------------ status cards
 
@@ -297,6 +300,29 @@ public final class MainActivity extends Activity implements Shell.Listener {
         // "Shizuku", or the fork the phone has instead ("Shevery")
         String shizuku = Shell.managerLabel();
         switch (st) {
+            case NOT_PAIRED:
+                cards.addView(card(R.drawable.ic_shell, "Paso 1: conecta BecasAuto",
+                        "Solo la primera vez, con WiFi. Toca Conectar: se abre Ajustes. Enciende Depuración inalámbrica, "
+                                + "entra ahí y toca «Vincular dispositivo con código». Escribe los seis números en la notificación de BecasAuto."
+                                + (developer() ? "" : "\n\nAntes activa las Opciones de desarrollador: Ajustes → Acerca del teléfono → toca siete veces Número de compilación."),
+                        Ui.filled(this, "Conectar"), v -> connectMotor()));
+                break;
+            case MOTOR_OFF:
+                cards.addView(card(R.drawable.ic_shell, "Paso 1: inicia el motor",
+                        Motor.error() != null ? Motor.error() : Motor.alone(this)
+                                ? "Se apagó, seguramente por un reinicio. Con WiFi arranca solo."
+                                : "Enciende Depuración inalámbrica en Ajustes y toca Iniciar.",
+                        Ui.filled(this, "Iniciar"), v -> {
+                            if (!Motor.alone(this) && !Motor.debugOn(this)) openDebugging();
+                            else Motor.startAsync(this);
+                        }));
+                break;
+            case STARTING: {
+                ProgressBar w = new ProgressBar(this);
+                w.setIndeterminate(true);
+                cards.addView(slim(null, w, "Iniciando el motor…"));
+                break;
+            }
             case READY:
                 if (Shell.rootOnOldAndroid()) {
                     cards.addView(card(R.drawable.ic_shell, shizuku + " está en modo root",
@@ -304,7 +330,7 @@ public final class MainActivity extends Activity implements Shell.Listener {
                             Ui.filled(this, "Abrir " + shizuku), v -> openShizuku()));
                     break;
                 }
-                cards.addView(slim(Ui.icon(this, R.drawable.ic_check, Ui.accent(this)), null, shizuku + " activo"));
+                cards.addView(slim(Ui.icon(this, R.drawable.ic_check, Ui.accent(this)), null, "Motor activo"));
                 break;
             case CONNECTING:
                 ProgressBar p = new ProgressBar(this);
@@ -312,12 +338,12 @@ public final class MainActivity extends Activity implements Shell.Listener {
                 cards.addView(slim(null, p, "Conectando con " + shizuku + "…"));
                 break;
             case NO_SHIZUKU:
-                cards.addView(card(R.drawable.ic_shell, "Paso 1: instala Shizuku",
+                cards.addView(card(R.drawable.ic_shell, "Instala Shizuku",
                         "Es lo que permite abrir tus apps reales en la pantalla del auto, sin root.",
                         Ui.filled(this, "Instalar Shizuku"), v -> openStore()));
                 break;
             case NOT_RUNNING:
-                cards.addView(card(R.drawable.ic_shell, "Paso 2: inicia " + shizuku,
+                cards.addView(card(R.drawable.ic_shell, "Inicia " + shizuku,
                         "Ábrelo, entra a Depuración inalámbrica y toca Iniciar. Hay que repetirlo cada vez que reinicias el celular.",
                         Ui.filled(this, "Abrir " + shizuku), v -> openShizuku()));
                 break;
@@ -327,7 +353,7 @@ public final class MainActivity extends Activity implements Shell.Listener {
                         Ui.filled(this, "Actualizar Shizuku"), v -> openStore()));
                 break;
             case NO_PERMISSION:
-                cards.addView(card(R.drawable.ic_shell, "Paso 3: da permiso en " + shizuku,
+                cards.addView(card(R.drawable.ic_shell, "Da permiso en " + shizuku,
                         shizuku + " pregunta una sola vez. Elige permitir siempre.",
                         Ui.filled(this, "Permitir"), v -> Shell.requestPermission()));
                 break;
@@ -335,16 +361,16 @@ public final class MainActivity extends Activity implements Shell.Listener {
         // el bloqueo en movimiento necesita la velocidad del GPS
         if (!MotionGuard.allowed(this)) {
             boolean half = MotionGuard.preciseAllowed(this);
-            cards.addView(card(R.drawable.ic_car, half ? "Falta: ubicación todo el tiempo" : "Activa el modo conducción",
+            cards.addView(card(R.drawable.ic_car, half ? "Falta: ubicación todo el tiempo" : "Paso 3: activa el modo conducción",
                     half ? "Elige «Permitir todo el tiempo»: en el auto, la pantalla del celular suele estar apagada."
                             : "Con el auto en marcha solo quedan mapas y música; el resto vuelve al detenerte. "
-                            + "Usa la velocidad del GPS, que no sale de tu celular. Sin este permiso, en el auto solo abren mapas y música.",
+                            + "Usa la velocidad del GPS; BecasAuto no la guarda ni la envía. Sin este permiso, en el auto solo abren mapas y música.",
                     Ui.filled(this, "Permitir"), v -> MotionGuard.request(this)));
         }
         long version = versionCode();
         if (!installedForCar(this) && !Prefs.installCardHidden(this, version)) {
-            View c = card(R.drawable.ic_car, "Paso 4: instálala para el auto", INSTALL_BODY,
-                    Ui.filled(this, unknownAutoLabel(this)), v -> openUnknownAuto(this));
+            View c = card(R.drawable.ic_car, "Paso 2: instálala para el auto", INSTALL_BODY,
+                    Ui.filled(this, "Instalar"), v -> installForCar());
             Button hide = Ui.textButton(this, "Ocultar");
             hide.setOnClickListener(v -> {
                 Prefs.hideInstallCard(this, version);
@@ -482,6 +508,42 @@ public final class MainActivity extends Activity implements Shell.Listener {
         startActivity(new Intent(this, PreviewActivity.class).putExtra(PreviewActivity.EXTRA_APP, a.component));
     }
 
+    private boolean developer() {
+        return android.provider.Settings.Global.getInt(getContentResolver(),
+                android.provider.Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1;
+    }
+
+    /** El codigo se escribe en una notificacion: sin permiso para mostrarla no hay donde. */
+    private void connectMotor() {
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, ASK_NOTIFY);
+            return;
+        }
+        Emparejar.begin(this);
+        openDebugging();
+    }
+
+    private static final int ASK_NOTIFY = 8;
+
+    /** Opciones de desarrollador, con Depuracion inalambrica a la vista donde el celular lo permita. */
+    private void openDebugging() {
+        Intent i = new Intent(android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS);
+        Bundle at = new Bundle();
+        at.putString(":settings:fragment_args_key", "toggle_adb_wireless");
+        i.putExtra(":settings:fragment_args_key", "toggle_adb_wireless").putExtra(":settings:show_fragment_args", at);
+        try {
+            startActivity(i);
+        } catch (ActivityNotFoundException e) {
+            startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS));
+        }
+    }
+
+    private void installForCar() {
+        String fix = Instalar.begin(this);
+        if (fix != null) android.widget.Toast.makeText(this, fix, android.widget.Toast.LENGTH_LONG).show();
+    }
+
     private void openStore() {
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + Shell.SHIZUKU_PACKAGE)));
@@ -497,21 +559,7 @@ public final class MainActivity extends Activity implements Shell.Listener {
         else openStore();
     }
 
-    static boolean isUnknownAutoInstalled(Context c) {
-        return c.getPackageManager().getLaunchIntentForPackage(UNKNOWNAUTO) != null;
-    }
-
-    static String unknownAutoLabel(Context c) {
-        return c.getPackageManager().getLaunchIntentForPackage(UNKNOWNAUTO) != null ? "Abrir UnknownAuto" : "Descargar UnknownAuto";
-    }
-
-    static void openUnknownAuto(Context c) {
-        Intent i = c.getPackageManager().getLaunchIntentForPackage(UNKNOWNAUTO);
-        if (i == null) i = new Intent(Intent.ACTION_VIEW, Uri.parse(UNKNOWNAUTO_RELEASES));
-        c.startActivity(i);
-    }
-
-    /** Installed as if from Google Play (UnknownAuto): the only install Android Auto runs in a car. */
+    /** Installed as if from Google Play (Instalar): the only install Android Auto runs in a car. */
     static boolean installedForCar(Context c) {
         try {
             PackageManager pm = c.getPackageManager();

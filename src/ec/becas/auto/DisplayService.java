@@ -119,12 +119,76 @@ public final class DisplayService extends IDisplayService.Stub {
 
     public DisplayService(Context base) {
         context = new ShellContext(base != null ? base : systemContext());
+        started = installedVersion();
     }
 
     @Override
     public void destroy() {
         close();
         System.exit(0);
+    }
+
+    // ------------------------------------------------------------------ el motor propio
+
+    private Runnable clientGone;
+    private android.os.IBinder clientApp;
+
+    /** MotorMain: que hacer cuando la app se cierra. */
+    void onClientGone(Runnable r) {
+        clientGone = r;
+    }
+
+    @Override
+    public int motorVersion() {
+        return started;
+    }
+
+    // la version con la que arranco: despues de una actualizacion, el paquete ya dice otra
+    private final int started;
+
+    private int installedVersion() {
+        try {
+            return (int) context.getPackageManager().getPackageInfo("ec.becas.auto", 0).getLongVersionCode();
+        } catch (Exception e) {
+            return -1;
+        }
+    }
+
+    @Override
+    public synchronized void client(android.os.IBinder app) {
+        if (clientApp == app) return;
+        clientApp = app;
+        try {
+            app.linkToDeath(() -> gone(app), 0);
+        } catch (android.os.RemoteException e) {
+            gone(app);
+        }
+    }
+
+    private void gone(android.os.IBinder app) {
+        synchronized (this) {
+            if (clientApp != app) return; // ya hay otra: la vieja no cuenta
+            clientApp = null;
+        }
+        Log.i(TAG, "la app se cerro");
+        close();
+        if (clientGone != null) clientGone.run();
+    }
+
+    @Override
+    public void replace(String apk) {
+        try {
+            new ProcessBuilder("/system/bin/sh", "-c", Motor.command(apk)).start().waitFor();
+        } catch (Throwable t) {
+            Log.w(TAG, "no arranco el motor nuevo: sigue este", t);
+            return;
+        }
+        destroy();
+    }
+
+    @Override
+    public String startInstaller(Intent intent, android.os.IBinder resultTo, int requestCode) {
+        return start(intent, resultTo, requestCode, null);
     }
 
     @Override
@@ -659,6 +723,13 @@ public final class DisplayService extends IDisplayService.Stub {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
         // an existing task of the app moves to the launch display (checked on Android 17)
         Bundle options = ActivityOptions.makeBasic().setLaunchDisplayId(displayId).toBundle();
+        return start(intent, null, 0, options);
+    }
+
+    /** startActivity como usuario shell. */
+    private String start(Intent intent, android.os.IBinder resultTo, int requestCode, Bundle options) {
+        ComponentName component = intent.getComponent();
+        String type = intent.getType();
         try {
             Object atm = Build.VERSION.SDK_INT >= 29
                     ? Class.forName("android.app.ActivityTaskManager").getMethod("getService").invoke(null)
@@ -670,10 +741,10 @@ public final class DisplayService extends IDisplayService.Stub {
                 if (p.length == 11 && p[3] == Intent.class) {
                     // API 30+: (caller, callingPackage, callingFeatureId, intent, resolvedType,
                     //           resultTo, resultWho, requestCode, flags, profilerInfo, options)
-                    args = new Object[]{null, SHELL, null, intent, null, null, null, 0, 0, null, options};
+                    args = new Object[]{null, SHELL, null, intent, type, resultTo, null, requestCode, 0, null, options};
                 } else if (p.length == 10 && p[2] == Intent.class) {
                     // API 29: the same without callingFeatureId
-                    args = new Object[]{null, SHELL, intent, null, null, null, 0, 0, null, options};
+                    args = new Object[]{null, SHELL, intent, type, resultTo, null, requestCode, 0, null, options};
                 } else {
                     continue;
                 }

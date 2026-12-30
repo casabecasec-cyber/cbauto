@@ -32,9 +32,9 @@ public final class Shell {
     private static final long MANAGER_CACHE_MS = 3000;
     private static final int REQUEST = 4100;
     // bump whenever DisplayService changes, so Shizuku starts the new code instead of a running copy
-    private static final int SERVICE_VERSION = 16;
+    private static final int SERVICE_VERSION = 100;
 
-    enum State { NO_SHIZUKU, NOT_RUNNING, OLD_SHIZUKU, NO_PERMISSION, CONNECTING, READY }
+    enum State { NOT_PAIRED, MOTOR_OFF, STARTING, NO_SHIZUKU, NOT_RUNNING, OLD_SHIZUKU, NO_PERMISSION, CONNECTING, READY }
 
     interface Listener {
         void onShellChanged();
@@ -88,6 +88,7 @@ public final class Shell {
             changed();
         }, main);
         Shizuku.addBinderDeadListener(() -> {
+            if (own && service != null) return; // el motor propio no depende de Shizuku
             service = null;
             binding = false;
             changed();
@@ -106,6 +107,10 @@ public final class Shell {
      */
     static State state() {
         if (service != null) return State.READY;
+        if (Motor.supported() && !shizukuAlive()) {
+            if (Motor.starting()) return State.STARTING;
+            return Motor.paired(app) ? State.MOTOR_OFF : State.NOT_PAIRED;
+        }
         try {
             if (Shizuku.pingBinder()) {
                 if (Shizuku.isPreV11()) return State.OLD_SHIZUKU;
@@ -126,9 +131,69 @@ public final class Shell {
      * when it opened /dev/binder. Shizuku has to be started with Wireless debugging (or adb).
      */
     static boolean rootOnOldAndroid() {
-        if (Build.VERSION.SDK_INT > 33) return false;
+        if (Build.VERSION.SDK_INT > 33 || own && service != null) return false;
         try {
             return Shizuku.pingBinder() && Shizuku.getUid() == 0;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    // ------------------------------------------------------------------ el motor propio
+
+    // vive lo que vive este proceso: asi sabe el motor cuando la app se cierra
+    private static final android.os.Binder life = new android.os.Binder();
+    private static volatile boolean own;
+
+    /** El motor entrega su binder (hilo de binder). */
+    static boolean own(Context c, IBinder binder) {
+        IDisplayService s = IDisplayService.Stub.asInterface(binder);
+        Context a = c.getApplicationContext();
+        try {
+            int mine = (int) a.getPackageManager().getPackageInfo(a.getPackageName(), 0).getLongVersionCode();
+            if (s.motorVersion() != mine) {
+                Log.i(TAG, "el motor es de otra version: se cambia");
+                s.replace(a.getPackageCodePath());
+                return false;
+            }
+            s.client(life);
+            binder.linkToDeath(() -> lost(s), 0);
+        } catch (Exception e) {
+            Log.w(TAG, "el motor no contesta", e);
+            return false;
+        }
+        main.post(() -> {
+            init(a);
+            own = true;
+            service = s;
+            binding = false;
+            Log.i(TAG, "motor propio conectado");
+            Stretch.syncLater(a);
+            changed();
+        });
+        return true;
+    }
+
+    /** El motor (o Shizuku) esta conectado. */
+    static boolean alive() {
+        IDisplayService s = service;
+        return s != null && s.asBinder().pingBinder();
+    }
+
+    /** Espera al motor recien arrancado (hilo de trabajo). */
+    static boolean await(int seconds) throws InterruptedException {
+        for (int i = 0; i < seconds * 10 && !alive(); i++) Thread.sleep(100);
+        return alive();
+    }
+
+    /** Cambio algo del motor: que las pantallas se actualicen. */
+    static void poke() {
+        changed();
+    }
+
+    private static boolean shizukuAlive() {
+        try {
+            return Shizuku.pingBinder();
         } catch (Throwable t) {
             return false;
         }
@@ -144,6 +209,10 @@ public final class Shell {
     /** Binds the user service if Shizuku runs, the app is allowed and no bind is under way. */
     static void connect() {
         if (service != null || binding || app == null) return;
+        if (!shizukuAlive()) {
+            Motor.revive(app);
+            return;
+        }
         try {
             if (!Shizuku.pingBinder() || Shizuku.isPreV11()
                     || Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
@@ -160,6 +229,7 @@ public final class Shell {
     /** Called when a call fails with a dead binder: forget the service and bind again. */
     static void lost(IDisplayService s) {
         if (service == s) {
+            own = false;
             service = null;
             binding = false;
             changed();
