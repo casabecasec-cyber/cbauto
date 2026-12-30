@@ -233,6 +233,8 @@ public final class Shell {
             service = null;
             binding = false;
             changed();
+            // si el motor se cayo con la app abierta, se intenta levantar solo
+            if (app != null && !shizukuAlive()) main.postDelayed(Shell::connect, 1500);
         }
     }
 

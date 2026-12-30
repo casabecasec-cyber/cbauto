@@ -91,7 +91,7 @@ def f():
 step('instalar para el auto',f)
 def g():
     say(sh(f'dumpsys package {P} | grep WRITE_SECURE'))
-    sh('settings put global adb_wifi_enabled 0'); sh('pkill -f becasauto_motor'); time.sleep(3); say('muerto:',repr(sh('ps -A | grep becasauto_motor'))); main(); time.sleep(25)
+    sh('settings put global adb_wifi_enabled 0'); sh('pkill -f becasauto_motor'); time.sleep(1); say('muerto:',repr(sh('ps -A | grep becasauto_motor'))); main(); time.sleep(30)
     say('revive solo:',sh('ps -A | grep becasauto_motor')); say(texts()[:8]); say(log('BecasAuto.motor|motor propio')); say('wifi debug',sh('settings get global adb_wifi_enabled'))
 step('revive solo',g)
 say('\n===== cierres'); say(log('E/AndroidRuntime')[:6000])

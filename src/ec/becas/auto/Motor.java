@@ -175,8 +175,9 @@ final class Motor {
      */
     static String command(String apk) {
         if (!apk.startsWith("/data/app/") || apk.contains("'")) throw new IllegalArgumentException(apk);
-        return "CLASSPATH='" + apk + "' setsid app_process /system/bin --nice-name=" + NAME + " "
-                + MotorMain.class.getName() + " </dev/null >/dev/null 2>&1 &";
+        // al cerrarse la conexion llega un SIGHUP: se ignora, y la pausa le da tiempo a setsid
+        return "trap '' HUP; CLASSPATH='" + apk + "' setsid app_process /system/bin --nice-name=" + NAME + " "
+                + MotorMain.class.getName() + " </dev/null >/dev/null 2>&1 & sleep 2";
     }
 
     private static String run(Enlace adb, String cmd) throws Exception {
