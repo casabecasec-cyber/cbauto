@@ -72,7 +72,7 @@ public final class Reposo extends Activity {
     public void onWindowFocusChanged(boolean on) {
         super.onWindowFocusChanged(on);
         if (on && Build.VERSION.SDK_INT >= 30 && getWindow().getInsetsController() != null) {
-            getWindow().getInsetsController().hide(WindowInsets.Type.systemBars());
+            getWindow().getInsetsController().hide(WindowInsets.Type.statusBars());
         }
     }
 

@@ -198,7 +198,7 @@ final class PhonePower {
             blank();
             return;
         }
-        wokeIt = !pm.isInteractive();
+        wokeIt = asleep();
         settleUntil = wokeIt ? SystemClock.uptimeMillis() + WAKE_SETTLE_MS : 0;
         holdLock();
         armed = true;
@@ -213,7 +213,7 @@ final class PhonePower {
         @Override
         public void run() {
             if (!armed) return;
-            if (!pm.isInteractive()) {
+            if (asleep()) {
                 if (dark && !lit && !fights && !SOFT_DARK && SystemClock.uptimeMillis() - lastBlank < SLEPT_AFTER_BLANK_MS && !byButton()) {
                     // asleep right after we darkened it: the phone treats a dark screen as sleep
                     giveUpDark("it falls asleep when its screen is powered off");
@@ -239,7 +239,7 @@ final class PhonePower {
                 releaseLock();
                 if (lit && !SOFT_DARK) setPhonePower(Display.STATE_UNKNOWN);
                 holdLock(); // ACQUIRE_CAUSES_WAKEUP
-                if (!pm.isInteractive()) wakeUp();
+                if (asleep()) wakeUp();
                 blank();
                 if (!lit) rest();
                 h.postDelayed(this, WATCH_MS * 4);
@@ -249,6 +249,17 @@ final class PhonePower {
             h.postDelayed(this, WATCH_MS);
         }
     };
+
+    /**
+     * El celular duerme. Con su propio grupo de pantallas, isInteractive() sigue siendo true por la
+     * otra pantalla: en Samsung, donde nunca apagamos el panel, se mira ademas el del celular.
+     */
+    private boolean asleep() {
+        if (!pm.isInteractive()) return true;
+        if (!SOFT_DARK) return false;
+        Display d = dm.getDisplay(Display.DEFAULT_DISPLAY);
+        return d != null && d.getState() == Display.STATE_OFF;
+    }
 
     private Runnable resting;
 
