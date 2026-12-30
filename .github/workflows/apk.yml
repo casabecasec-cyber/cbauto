@@ -1,0 +1,33 @@
+name: Compilar APK
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Android SDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+      - name: Compilar
+        run: |
+          set -o pipefail
+          sh build.sh 2>&1 | tee registro.txt
+      # La firma de aqui es provisional; la definitiva se pone fuera del repositorio.
+      - name: Dejar el resultado en la rama "compilado"
+        if: always()
+        run: |
+          mkdir salida && cp registro.txt salida/ && cp becasauto.apk salida/ 2>/dev/null || true
+          cd salida && git init -q -b compilado && git add -A
+          git -c user.name=compilador -c user.email=compilador@users.noreply.github.com commit -qm "Compilado de $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" compilado
