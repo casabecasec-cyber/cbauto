@@ -947,7 +947,7 @@ public final class DisplayService extends IDisplayService.Stub {
                     android.media.AudioFormat.ENCODING_PCM_16BIT);
             android.media.AudioRecord r = new android.media.AudioRecord.Builder().setContext(context)
                     .setAudioSource(android.media.MediaRecorder.AudioSource.REMOTE_SUBMIX).setAudioFormat(f)
-                    .setBufferSizeInBytes(Math.max(min * 4, 96_000)) // medio segundo de margen.build();
+                    .setBufferSizeInBytes(Math.max(min * 4, 96_000)).build(); // medio segundo de margen
             r.startRecording();
             if (r.getRecordingState() != android.media.AudioRecord.RECORDSTATE_RECORDING) {
                 r.release();
