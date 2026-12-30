@@ -173,6 +173,7 @@ public final class HomeActivity extends Activity {
         mi.setImageDrawable(Ui.icon(this, R.drawable.ic_apps, 0xFFFFFFFF));
         more.addView(mi, new LinearLayout.LayoutParams(dp(34), dp(34)));
         TextView mt = Ui.text(this, "Todas", 14, true, 0xFFFFFFFF);
+        mt.setGravity(Gravity.CENTER);
         mt.setPadding(0, dp(5), 0, 0);
         more.addView(mt);
         more.setBackground(new RippleDrawable(ColorStateList.valueOf(0x66FFFFFF), Ui.gradient(Ui.BRAND, dp(22)), null));

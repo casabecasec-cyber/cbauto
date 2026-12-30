@@ -114,12 +114,21 @@ public final class Apps {
         return out;
     }
 
+    private static int rank(Context c, App a) {
+        int k = kind(c, a.component.getPackageName());
+        return k == OTHER || k == GAMES || k == WEB ? 9 : k; // MAPS, MUSIC, VIDEO, CHAT
+    }
+
     /** Las del auto, las mas usadas primero y luego por nombre. */
     static List<App> byUse(Context c) {
         List<App> out = chosen(c);
         java.util.Map<App, Integer> uses = new java.util.HashMap<>();
         for (App a : out) uses.put(a, Prefs.opens(c, a.component));
-        Collections.sort(out, (a, b) -> Integer.compare(uses.get(b), uses.get(a))); // estable: conserva el orden por nombre
+        // sin uso todavia, primero lo propio de un auto; el orden es estable: dentro, por nombre
+        Collections.sort(out, (a, b) -> {
+            int u = Integer.compare(uses.get(b), uses.get(a));
+            return u != 0 ? u : Integer.compare(rank(c, a), rank(c, b));
+        });
         return out;
     }
 

@@ -105,7 +105,7 @@ public final class Emparejar extends Service {
                 new Intent(this, Emparejar.class).setAction(REPLY).putExtra(PORT, port),
                 PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0));
         manager().notify(ID, note(again != null ? again : "Escribe el código aquí",
-                "Son los seis números que muestra Ajustes. No cierres ese cuadro.")
+                "Despliega esta notificación y toca «Escribir código». Son los seis números de Ajustes: no cierres ese cuadro.")
                 .addAction(new Notification.Action.Builder(null, "Escribir código", send)
                         .addRemoteInput(new RemoteInput.Builder(CODE).setLabel("Seis números").build()).build())
                 .build());

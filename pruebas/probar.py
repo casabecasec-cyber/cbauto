@@ -33,6 +33,10 @@ def car(n): subprocess.run(['adb','pull','/data/local/tmp/anyauto-headless.png',
 def main(): sh(f'am start -n {P}/.MainActivity'); time.sleep(4)
 
 def a():
+    for _ in range(20):
+        if sh('getprop sys.boot_completed')=='1' and 'mCurrentFocus' in sh('dumpsys window | grep mCurrentFocus'): break
+        time.sleep(5)
+    time.sleep(10); say(sh('getprop ro.build.version.release'),sh('getprop ro.build.version.sdk'))
     say(subprocess.run(['adb','install','-r','becasauto.apk'],capture_output=True,text=True).stdout); sh('logcat -G 16M'); sh('logcat -c'); main(); shot('1-inicio'); say(texts())
 step('abre',a)
 def b():
@@ -52,6 +56,11 @@ def b():
     say('codigo',tap('Pair device with pairing code')); time.sleep(4); shot('4-codigo'); t=texts(); say(t)
     code=next((x for x in t if x and re.fullmatch(r'\d{6}',x)),None); say('CODIGO',code)
     sh('cmd statusbar expand-notifications'); time.sleep(3); shot('5-notificacion'); say(texts()[:30])
+    if not tap('Escribir código',4):
+        ns=nodes(); y=next((int(re.findall(r'\d+',n.get('bounds'))[1]) for n in ns if 'Escribe el código' in (n.get('text') or '')),None)
+        ex=[n for n in ns if (n.get('content-desc') or '')=='Expand']
+        if y and ex:
+            n=min(ex,key=lambda n:abs(int(re.findall(r'\d+',n.get('bounds'))[1])-y)); q,w,e,r=map(int,re.findall(r'\d+',n.get('bounds'))); sh(f'input tap {(q+e)//2} {(w+r)//2}'); time.sleep(2)
     if not tap('Escribir código',5):
         tap('Escribe el código',3); say('segundo intento',tap('Escribir código',4))
     sh(f'input text {code}'); time.sleep(1); sh('input keyevent 66'); time.sleep(2); shot('6-escrito')
@@ -59,7 +68,7 @@ def b():
     say(log('BecasAuto|AnyAuto|PairingConn')); say('motor vivo:',sh('ps -A | grep becasauto_motor'))
 step('vinculacion real',b)
 def c():
-    sh('cmd statusbar collapse')
+    sh('cmd statusbar collapse'); sh('input keyevent 3'); time.sleep(1)
     if 'becasauto_motor' not in sh('ps -A'):
         ap=sh(f'pm path {P}').split(':')[1]
         subprocess.run(['adb','shell',f"CLASSPATH='{ap}' setsid app_process /system/bin --nice-name=becasauto_motor {P}.MotorMain </dev/null >/dev/null 2>&1 &"],timeout=20); say('arranque manual')
@@ -97,6 +106,12 @@ def f():
     say('confirma',tap('(?i)^(update|install)$')); time.sleep(12); shot('15-instalada'); say(sh(f'dumpsys package {P} | grep -iE "installerPackageName|initiatingPackage|installInitiat|versionCode"'))
     main(); time.sleep(6); shot('16-final'); say(texts()); say('motor',sh('ps -A | grep becasauto_motor'))
 step('instalar para el auto',f)
+def f2():
+    if 'installerPackageName=com.android.vending' in sh(f'dumpsys package {P} | grep installerPackageName'): return
+    say('segunda vez',tap('^Instalar$')); time.sleep(4); say(texts()[:10])
+    if tap('Allow from this source',3): sh('input keyevent 4'); time.sleep(1); main(); tap('^Instalar$'); time.sleep(4)
+    say('confirma',tap('(?i)^(update|install)$')); time.sleep(12); say(sh(f'dumpsys package {P} | grep -iE "installerPackageName|initiatingPackage"')); main(); time.sleep(4)
+step('instalar, otra via',f2)
 def g():
     say(sh(f'dumpsys package {P} | grep WRITE_SECURE'))
     sh('settings put global adb_wifi_enabled 0'); sh('pkill -f becasauto_motor'); time.sleep(1); say('muerto:',repr(sh('ps -A | grep becasauto_motor'))); main(); time.sleep(30)

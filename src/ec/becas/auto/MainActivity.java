@@ -285,7 +285,7 @@ public final class MainActivity extends Activity implements Shell.Listener {
     }
 
     private static final String INSTALL_BODY = "Android Auto solo muestra apps instaladas como si vinieran de Google Play. "
-            + "BecasAuto se vuelve a instalar a sí misma de esa forma: toca Instalar y confirma. No pierdes nada.";
+            + "BecasAuto se vuelve a instalar a sí misma de esa forma: toca Instalar y confirma. No pierdes nada. Si este paso sigue aquí después, tócalo una vez más.";
 
     // ------------------------------------------------------------------ status cards
 

@@ -5,6 +5,7 @@ import android.content.ComponentName;
 import android.content.ContentProvider;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
@@ -32,14 +33,27 @@ public final class Instalar extends ContentProvider {
 
     /** null si el instalador se abrio; si no, que hacer. */
     static String begin(Activity a) {
+        SharedPreferences sp = a.getSharedPreferences("instalar", Activity.MODE_PRIVATE);
+        boolean direct = sp.getBoolean("directo", false);
+        // Algunos Android 17 solo guardan el origen si el instalador lo abre la propia app, y otros
+        // solo si lo abre el shell. Si el intento anterior se instalo pero sin la marca, se cambia.
+        try {
+            long tried = sp.getLong("intento", 0);
+            if (tried > 0 && a.getPackageManager().getPackageInfo(a.getPackageName(), 0).lastUpdateTime > tried) {
+                direct = !direct;
+            }
+        } catch (PackageManager.NameNotFoundException e) {
+            // es esta misma app
+        }
+        sp.edit().putBoolean("directo", direct).putLong("intento", System.currentTimeMillis()).commit();
         // Android 14 y anteriores revisan ademas el permiso de la app que lo pide
-        boolean old = Build.VERSION.SDK_INT <= 34;
+        boolean old = Build.VERSION.SDK_INT <= 34 || direct;
         if (old && !a.getPackageManager().canRequestPackageInstalls()) {
             a.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + a.getPackageName())));
             return "Activa «Permitir de esta fuente» y vuelve a tocar Instalar.";
         }
         IDisplayService s = Shell.service();
-        if (s == null) return "Primero conecta el motor.";
+        if (s == null && !direct) return "Primero conecta el motor.";
         ComponentName sys = installer(a);
         if (sys == null) return "No se encontró el instalador de este celular.";
         a.grantUriPermission(sys.getPackageName(), URI, Intent.FLAG_GRANT_READ_URI_PERMISSION);
@@ -49,6 +63,14 @@ public final class Instalar extends ContentProvider {
                 .putExtra("android.intent.extra.INSTALL_REASON", 1)
                 .putExtra("android.intent.extra.REFERRER_NAME", "android-app://" + VENDING)
                 .putExtra(Intent.EXTRA_RETURN_RESULT, old);
+        if (direct) {
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    .putExtra("android.content.pm.extra.VERIFICATION_INSTALLER_PACKAGE", VENDING)
+                    .putExtra(Intent.EXTRA_REFERRER, Uri.parse("android-app://" + VENDING))
+                    .putExtra("android.content.pm.extra.REQUEST_UPDATE_OWNERSHIP", true);
+            a.startActivityForResult(i, REQUEST);
+            return null;
+        }
         IBinder me = old ? a.getWindow().getAttributes().token : null;
         try {
             String r = s.startInstaller(i, me, old ? REQUEST : -1);
