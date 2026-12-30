@@ -58,14 +58,116 @@ public final class Pantallas extends Activity implements DisplayManager.DisplayL
         Escritorio.listen(() -> main.post(this::show));
         Shell.connect();
         look();
+        findCast();
     }
 
     @Override
     protected void onStop() {
         Escritorio.listen(null);
+        stopCast();
         dm.unregisterDisplayListener(this);
         if (screen != null) screen.dismiss();
         super.onStop();
+    }
+
+    // ------------------------------------------------------------------ Google Cast
+
+    private static final String HOME = "com.google.android.apps.chromecast.app";
+    private final java.util.Map<String, String> casts = new java.util.TreeMap<>();
+    private android.net.nsd.NsdManager nsd;
+    private android.net.nsd.NsdManager.DiscoveryListener castListener;
+
+    /** Los monitores y televisores con Google Cast se anuncian en el WiFi con su nombre. */
+    private void findCast() {
+        nsd = getSystemService(android.net.nsd.NsdManager.class);
+        castListener = new android.net.nsd.NsdManager.DiscoveryListener() {
+            @Override
+            public void onServiceFound(android.net.nsd.NsdServiceInfo i) {
+                nsd.resolveService(i, new android.net.nsd.NsdManager.ResolveListener() {
+                    @Override
+                    public void onServiceResolved(android.net.nsd.NsdServiceInfo r) {
+                        byte[] n = r.getAttributes().get("fn");
+                        cast(i.getServiceName(), n == null ? i.getServiceName() : new String(n, java.nio.charset.StandardCharsets.UTF_8));
+                    }
+
+                    @Override
+                    public void onResolveFailed(android.net.nsd.NsdServiceInfo r, int e) {
+                        cast(i.getServiceName(), i.getServiceName());
+                    }
+                });
+            }
+
+            @Override
+            public void onServiceLost(android.net.nsd.NsdServiceInfo i) {
+                cast(i.getServiceName(), null);
+            }
+
+            @Override
+            public void onDiscoveryStarted(String t) {
+            }
+
+            @Override
+            public void onDiscoveryStopped(String t) {
+            }
+
+            @Override
+            public void onStartDiscoveryFailed(String t, int e) {
+            }
+
+            @Override
+            public void onStopDiscoveryFailed(String t, int e) {
+            }
+        };
+        try {
+            nsd.discoverServices("_googlecast._tcp", android.net.nsd.NsdManager.PROTOCOL_DNS_SD, castListener);
+        } catch (RuntimeException e) {
+            castListener = null;
+        }
+    }
+
+    private void cast(String id, String name) {
+        main.post(() -> {
+            if (name == null) casts.remove(id);
+            else casts.put(id, name);
+            if (screen == null) show();
+        });
+    }
+
+    private void stopCast() {
+        if (castListener == null) return;
+        try {
+            nsd.stopServiceDiscovery(castListener);
+        } catch (RuntimeException ignore) {
+            // no habia empezado
+        }
+        castListener = null;
+    }
+
+    private void home() {
+        Intent i = getPackageManager().getLaunchIntentForPackage(HOME);
+        if (i == null) i = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://play.google.com/store/apps/details?id=" + HOME));
+        try {
+            startActivity(i);
+        } catch (ActivityNotFoundException e) {
+            android.widget.Toast.makeText(this, "Instala Google Home desde Play Store.", android.widget.Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void castBox(LinearLayout col) {
+        String found = casts.isEmpty()
+                ? "Todavía no encuentro ninguno. Conecta el monitor, desde su menú, al mismo WiFi que este celular y activa Google Cast. Las redes de invitados suelen impedirlo."
+                : "Encontrado: " + String.join(", ", new java.util.TreeSet<>(casts.values())) + ".";
+        LinearLayout b = box(col, "Monitor o televisor con Google Cast", found
+                + "\n\n1. Toca Transmitir: en Google Home elige tu pantalla y «Transmitir pantalla».\n2. Vuelve aquí y toca Pantalla completa. En el monitor verás solo BecasAuto y lo manejas tocando el celular.",
+                "1. Transmitir", v -> home());
+        Button f = Ui.filled(this, "2. Pantalla completa");
+        f.setEnabled(Shell.state() == Shell.State.READY && !Mirror.carShowing());
+        f.setAlpha(f.isEnabled() ? 1 : .4f);
+        f.setOnClickListener(v -> startActivity(new Intent(this, Completa.class)));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(48));
+        p.gravity = Gravity.END;
+        p.topMargin = dp(8);
+        b.addView(f, p);
     }
 
     // ------------------------------------------------------------------ el monitor aparece o se va
@@ -151,7 +253,8 @@ public final class Pantallas extends Activity implements DisplayManager.DisplayL
             n.setPadding(0, dp(8), 0, 0);
             b.addView(n, 6);
         }
-        box(col, "Monitor o televisor inalámbrico", "Para pantallas con Miracast (también llamado Screen Mirroring o Proyección inalámbrica). "
+        castBox(col);
+        box(col, "Monitor o televisor con Miracast", "Para pantallas con Miracast (también llamado Screen Mirroring o Proyección inalámbrica). "
                         + "Toca Buscar, elige tu pantalla y vuelve aquí: el celular se convierte en el control.\n\n"
                         + "En una computadora con Windows, abre antes «Proyectar en este equipo».\n\n"
                         + "Algunos celulares, como los Pixel, no traen Miracast. También sirve un cable USB-C a HDMI si tu celular lo admite.",

@@ -1,8 +1,23 @@
-import re,sys
-src=open('pruebas/probar.py').read()
-# solo: abrir, motor, computadora
-for n in ("step('vinculacion real',b)","step('pantalla del auto',d)","step('reconecta tras cerrar la app',e)","step('instalar para el auto',f)","step('instalar, otra via',f2)","step('revive solo',g)"):
-    assert n in src,n; src=src.replace(n,'')
-i=src.index("    tap('^Apagar$')"); j=src.index("step('computadora y monitor',h)"); src=src[:i]+src[j:]
-src=src.replace('timeout=120).stdout','timeout=200).stdout').replace("AnyAuto: opened|car screen')","phone |car display')")
-exec(compile(src,'corta','exec'))
+import subprocess,time,re,os
+os.makedirs('r',exist_ok=True); L=open('r/informe.txt','a'); P='ec.becas.auto'; B=f'am broadcast -n {P}/.Headless '
+def say(*a): print(*a,flush=True); print(*a,file=L,flush=True)
+def sh(c,t=60):
+    try: return subprocess.run(['adb','shell',c],capture_output=True,text=True,errors='replace',timeout=t).stdout.strip()
+    except subprocess.TimeoutExpired: return 'TIEMPO'
+sh('logcat -G 16M'); time.sleep(25); say('android',sh('getprop ro.build.version.release'))
+for _ in range(3):
+    r=subprocess.run(['adb','install','-r','becasauto.apk'],capture_output=True,text=True); say(r.stdout,r.stderr[:200])
+    if 'Success' in r.stdout: break
+    time.sleep(15)
+for p in ('ACCESS_FINE_LOCATION','ACCESS_COARSE_LOCATION','ACCESS_BACKGROUND_LOCATION','POST_NOTIFICATIONS'): sh(f'pm grant {P} android.permission.{p}')
+sh(f'am start -n {P}/.MainActivity'); time.sleep(6)
+ap=sh(f'pm path {P}').split(':')[1]
+subprocess.run(['adb','shell',f"trap '' HUP; CLASSPATH='{ap}' setsid app_process /system/bin --nice-name=becasauto_motor {P}.MotorMain </dev/null >/dev/null 2>&1 & sleep 2"],timeout=60)
+time.sleep(8); say('motor',sh('ps -A | grep becasauto_motor'))
+sh(B+'--ez pc true'); time.sleep(5); o=sh(B+'--ez pc true'); pin=(re.findall(r'data="(\d{6})"',o) or ['000000'])[0]; say('PIN',pin,o[-120:])
+subprocess.run(['adb','forward','tcp:8765','tcp:8765'])
+try: r=subprocess.run(['node','pruebas/pc.js',pin],capture_output=True,text=True,timeout=300); say(r.stdout,r.stderr[:500])
+except subprocess.TimeoutExpired as e: say('LENTO',(e.stdout or b'').decode())
+sh('input keyevent 224'); sh('wm dismiss-keyguard'); sh(f'am start -n {P}/.MainActivity'); time.sleep(4)
+subprocess.run('adb exec-out screencap -p > r/50-principal.png; adb logcat -d > r/logcat.txt',shell=True)
+say(chr(10).join(l for l in open('r/logcat.txt',errors='replace') if re.search(r'AnyAuto|BecasAuto|E AndroidRuntime',l))[-9000:]); L.close()

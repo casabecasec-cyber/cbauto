@@ -45,6 +45,8 @@
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
         <package android:name="moe.shizuku.privileged.api" />
+        <!-- Google Home: transmite la pantalla a monitores y televisores con Google Cast -->
+        <package android:name="com.google.android.apps.chromecast.app" />
     </queries>
 
     <application
@@ -133,6 +135,12 @@
             android:name=".Pantallas"
             android:exported="false"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden" />
+        <activity
+            android:name=".Completa"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen" />
         <service
             android:name=".Escritorio"
             android:exported="false"

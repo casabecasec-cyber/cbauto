@@ -25,6 +25,17 @@ public final class Headless extends BroadcastReceiver {
             Log.i(TAG, "headless: knob car forgotten");
             return;
         }
+        // --ez pc true: enciende el modo computadora y devuelve el PIN (solo adb puede llamar aqui)
+        if (intent.getBooleanExtra("pc", false)) {
+            if (!Escritorio.on()) Escritorio.begin(c);
+            setResultData(Escritorio.pin());
+            return;
+        }
+        // --es abre <componente>: como tocarla en el menu de inicio
+        if (intent.hasExtra("abre")) {
+            Mirror.openFromHome(c, ComponentName.unflattenFromString(intent.getStringExtra("abre")));
+            return;
+        }
         // --ez tono true: un pitido de cinco segundos, para probar el sonido
         if (intent.getBooleanExtra("tono", false)) {
             new android.media.ToneGenerator(android.media.AudioManager.STREAM_MUSIC, 90)
