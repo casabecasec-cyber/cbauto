@@ -238,6 +238,7 @@ public final class Escritorio extends Service {
     private void handle(Socket c) {
         try {
             c.setTcpNoDelay(true);
+            c.setSendBufferSize(192 * 1024); // poco en camino: lo nuevo no espera detras de lo viejo
             c.setSoTimeout(15_000);
             InputStream in = new BufferedInputStream(c.getInputStream());
             String first = line(in);
@@ -391,6 +392,7 @@ public final class Escritorio extends Service {
             }
         }
 
+        private int cuts;
         private volatile boolean motorDown;
 
         /** Sin motor no hay imagen nueva: la computadora lo dice en vez de quedarse congelada. */
@@ -432,9 +434,9 @@ public final class Escritorio extends Service {
         private boolean start(int w, int h) {
             MediaFormat f = MediaFormat.createVideoFormat("video/avc", w, h);
             f.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface);
-            f.setInteger(MediaFormat.KEY_BIT_RATE, w * h > 1_000_000 ? 12_000_000 : 7_000_000);
+            f.setInteger(MediaFormat.KEY_BIT_RATE, w * h > 1_000_000 ? 8_000_000 : 5_000_000);
             f.setInteger(MediaFormat.KEY_FRAME_RATE, 60);
-            f.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 4);
+            f.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 10);
             f.setLong(MediaFormat.KEY_REPEAT_PREVIOUS_FRAME_AFTER, 100_000);
             f.setInteger(MediaFormat.KEY_PRIORITY, 0);
             f.setInteger(MediaFormat.KEY_MAX_B_FRAMES, 0);
@@ -456,6 +458,7 @@ public final class Escritorio extends Service {
 
         /** Cada cuadro: 2 bytes con su duracion en ms y el H.264 (los clave llevan delante SPS y PPS). */
         private void encode() {
+            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DISPLAY);
             MediaCodec.BufferInfo b = new MediaCodec.BufferInfo();
             byte[] config = new byte[0];
             long last = 0;
@@ -484,6 +487,7 @@ public final class Escritorio extends Service {
                         if (!queue.offer(m)) {
                             // la red no da abasto: se tira lo atrasado y se sigue desde un cuadro completo
                             queue.clear();
+                            Log.i(TAG, "la red no da abasto: se saltan cuadros");
                             waitKey = true;
                             Bundle p = new Bundle();
                             p.putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0);
@@ -499,14 +503,41 @@ public final class Escritorio extends Service {
         }
 
         private void write() {
+            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_AUDIO);
             try {
                 while (!closed) {
-                    byte[] m = queue.poll(500, TimeUnit.MILLISECONDS);
-                    if (m != null) frame(2, m);
+                    byte[] m = queue.poll(voice.isEmpty() ? 10 : 0, TimeUnit.MILLISECONDS);
+                    sendVoice();
+                    if (m == null) continue;
+                    // un cuadro completo puede pesar cientos de KB: en trozos, con el sonido entre medio
+                    int at = 2;
+                    while (m.length - at > CHUNK) {
+                        byte[] part = new byte[2 + CHUNK];
+                        part[0] = 64;
+                        System.arraycopy(m, at, part, 2, CHUNK);
+                        at += CHUNK;
+                        frame(2, part);
+                        sendVoice();
+                    }
+                    if (at > 2) {
+                        byte[] end = new byte[2 + m.length - at];
+                        end[0] = m[0];
+                        end[1] = m[1];
+                        System.arraycopy(m, at, end, 2, m.length - at);
+                        m = end;
+                    }
+                    frame(2, m);
                 }
             } catch (IOException | InterruptedException e) {
                 close();
             }
+        }
+
+        private static final int CHUNK = 16 * 1024;
+        private final ArrayBlockingQueue<byte[]> voice = new ArrayBlockingQueue<>(25); // medio segundo
+
+        private void sendVoice() throws IOException {
+            for (byte[] v; (v = voice.poll()) != null; ) frame(2, v);
         }
 
         private volatile boolean soundOn;
@@ -543,12 +574,13 @@ public final class Escritorio extends Service {
 
         /** Cada 20 ms de sonido: 0xFF, 0 y el PCM (el video nunca empieza por 0xFF). */
         private void listen(ParcelFileDescriptor p) {
-            byte[] m = new byte[2 + 3840];
-            m[0] = (byte) 0xFF;
+            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_AUDIO);
             try (DataInputStream d = new DataInputStream(new ParcelFileDescriptor.AutoCloseInputStream(p))) {
                 while (!closed) {
+                    byte[] m = new byte[2 + 3840];
+                    m[0] = (byte) 0xFF;
                     d.readFully(m, 2, 3840);
-                    frame(2, m);
+                    while (!voice.offer(m)) voice.poll(); // la red se quedo atras: se tira lo mas viejo
                 }
             } catch (IOException e) {
                 // se apago el sonido o se fue la computadora
@@ -583,6 +615,10 @@ public final class Escritorio extends Service {
                     sound(j.optBoolean("on"));
                     break;
                 case "p":
+                    if (j.optInt("u") != cuts) {
+                        cuts = j.optInt("u");
+                        Log.i(TAG, "cortes de sonido en la computadora: " + cuts);
+                    }
                     try {
                         say(new JSONObject().put("p", 1));
                     } catch (IOException | org.json.JSONException e) {

@@ -776,6 +776,8 @@ public final class DisplayService extends IDisplayService.Stub {
     private void closeElsewhere(String pkg) {
         if ("ec.becas.auto".equals(pkg)) return;
         try {
+            // cerrar un reproductor cortaria lo que esta sonando
+            if (Apps.kind(context, pkg) == Apps.MUSIC) return;
             Object atm = Class.forName("android.app.ActivityTaskManager").getMethod("getService").invoke(null);
             for (Method m : atm.getClass().getMethods()) {
                 if (!m.getName().equals("getTasks")) continue;
@@ -945,7 +947,7 @@ public final class DisplayService extends IDisplayService.Stub {
                     android.media.AudioFormat.ENCODING_PCM_16BIT);
             android.media.AudioRecord r = new android.media.AudioRecord.Builder().setContext(context)
                     .setAudioSource(android.media.MediaRecorder.AudioSource.REMOTE_SUBMIX).setAudioFormat(f)
-                    .setBufferSizeInBytes(Math.max(min, 3840) * 4).build();
+                    .setBufferSizeInBytes(Math.max(min * 4, 96_000)) // medio segundo de margen.build();
             r.startRecording();
             if (r.getRecordingState() != android.media.AudioRecord.RECORDSTATE_RECORDING) {
                 r.release();
@@ -964,6 +966,7 @@ public final class DisplayService extends IDisplayService.Stub {
     }
 
     private void pump(android.media.AudioRecord r, android.os.ParcelFileDescriptor out) {
+        android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_AUDIO);
         byte[] b = new byte[3840]; // 20 ms
         try (java.io.OutputStream o = new android.os.ParcelFileDescriptor.AutoCloseOutputStream(out)) {
             while (true) {

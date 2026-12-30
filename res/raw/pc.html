@@ -28,26 +28,30 @@ $('f').onsubmit=e=>{e.preventDefault();const p=$('pin').value.replace(/\D/g,'');
 function audio(){ac=ac||new AudioContext({sampleRate:48000,latencyHint:'interactive'});ac.resume()}
 function avisar(t){$('aviso').textContent=t;clearTimeout(avisar.t);avisar.t=setTimeout(()=>$('aviso').textContent='',6000)}
 // cada trozo se programa justo detras del anterior; si se acumula retraso, se descarta
-function oir(b){if(!ac||!sonando)return;const s=new Int16Array(b,2),n=s.length>>1,o=ac.createBuffer(2,n,48000),l=o.getChannelData(0),r=o.getChannelData(1);for(let i=0;i<n;i++){l[i]=s[2*i]/32768;r[i]=s[2*i+1]/32768;if(l[i]>nivel)nivel=l[i]}const t=ac.currentTime;if(prox<t+.01)prox=t+.07;if(prox>t+.35)return;const q=ac.createBufferSource();q.buffer=o;q.connect(ac.destination);q.start(prox);prox+=n/48000}
+let colch=.11,cortes=0;
+function oir(b){if(!ac||!sonando)return;const s=new Int16Array(b,2),n=s.length>>1,o=ac.createBuffer(2,n,48000),l=o.getChannelData(0),r=o.getChannelData(1);for(let i=0;i<n;i++){l[i]=s[2*i]/32768;r[i]=s[2*i+1]/32768;if(l[i]>nivel)nivel=l[i]}const t=ac.currentTime;if(prox<t+.005){if(prox&&t-prox<2){cortes++;colch=Math.min(.35,colch+.05)}prox=t+colch}if(prox>t+colch+.4)return;const q=ac.createBufferSource();q.buffer=o;q.connect(ac.destination);q.start(prox);prox+=n/48000}
 // tapa: lo que pasa cuando no hay imagen nueva, para no dejar un cuadro congelado sin explicacion
-let clave='',entro=false,intentos=0,ult=0,tic=0,vistos=0,quieto=0,tAntes=-1;
+let trozos=[],clave='',entro=false,intentos=0,ult=0,tic=0,vistos=0,quieto=0,tAntes=-1;
 function tapar(t,p){const b=$('tb');if(b)b.remove();$('tt').textContent=t||'';$('tp').textContent=p||'';$('tapa').classList.toggle('ver',!!t)}
 function protegida(n,web){tapar(n+' no permite verse aquí','Protege su video y saldría en negro.'+(web?' Puedes verla en esta computadora, en otra pestaña, con tu cuenta. BecasAuto sigue aquí.':''));
  const c=document.createElement('div');c.id='tb';if(web){const l=document.createElement('a');l.href=web;l.target='_blank';l.rel='noopener';l.textContent='Abrir en otra pestaña';l.onclick=()=>setTimeout(()=>tapar(),300);c.append(l)}
  const q=document.createElement('button');q.type='button';q.textContent='Volver a BecasAuto';q.onclick=()=>{tapar();pan.focus()};c.append(q);$('tapa').append(c);c.firstChild.focus()}
 function salir(m){entro=false;tapar();if(document.fullscreenElement)document.exitFullscreen();$('puerta').style.display='';$('error').textContent=m;$('pin').select()}
 function otraVez(){if(!entro)return;if(++intentos>20){salir('Se cortó la conexión. Revisa el PIN en el celular.');return}tapar('Reconectando…','Se cortó la conexión con el celular. Déjalo en la misma red y no cierres BecasAuto.');setTimeout(()=>{if(entro)conectar(clave)},intentos<3?500:2000)}
-function conectar(pin){clave=pin;ult=performance.now();$('error').textContent='Conectando…';motivo='';const este=ws=new WebSocket('ws://'+location.host+'/ws');ws.binaryType='arraybuffer';
+function conectar(pin){clave=pin;ult=performance.now();$('error').textContent='Conectando…';motivo='';trozos=[];const este=ws=new WebSocket('ws://'+location.host+'/ws');ws.binaryType='arraybuffer';
  ws.onopen=()=>ws.send(JSON.stringify({pin,sonido:$('son').checked,w:Math.round(innerWidth*devicePixelRatio),h:Math.round(innerHeight*devicePixelRatio)}));
  ws.onmessage=m=>{if(este!=ws)return;ult=performance.now();if(typeof m.data=='string'){const j=JSON.parse(m.data);if(j.p)return;if('motor'in j){j.motor?tapar():tapar('El motor se apagó en el celular',j.texto);return}if(j.error){motivo=j.error;ws.close();return}if(j.protegida){protegida(j.protegida,j.web);return}if('sonido'in j){sonando=j.sonido;$('bs').textContent='Sonido: '+(sonando?'computadora':'celular');try{localStorage.sonido=sonando?'1':'0'}catch(e){}$('son').checked=sonando;if(j.aviso)avisar(j.aviso);return}W=j.w;H=j.h;entro=true;intentos=0;tapar();abrir();return}
-  const d=new Uint8Array(m.data);if(d[0]==255){oir(m.data);return}vistos++;if(mux)mux.feed({video:d.subarray(2),duration:d[0]<<8|d[1]})};
+  let d=new Uint8Array(m.data);if(d[0]==255){oir(m.data);return}
+  // los cuadros grandes llegan en trozos, para que el sonido pase entre medio
+  if(d[0]&64){trozos.push(d.subarray(2));return}if(trozos.length){let n=0;trozos.push(d.subarray(2));for(const x of trozos)n+=x.length;const u=new Uint8Array(n+2);u[0]=d[0];u[1]=d[1];n=2;for(const x of trozos){u.set(x,n);n+=x.length}trozos=[];d=u}
+  vistos++;if(mux)mux.feed({video:d.subarray(2),duration:d[0]<<8|d[1]})};
  ws.onclose=()=>{if(este!=ws)return;sonando=false;$('bs').textContent='Sonido: celular';abajo=false;bar.classList.remove('ver');if(mux){mux.destroy();mux=null}if(entro&&!motivo){otraVez();return}pan.style.display='none';salir(motivo||'Se cortó la conexión. Revisa el PIN en el celular.')}}
 function abrir(){if(mux)mux.destroy();quieto=0;vistos=0;$('puerta').style.display='none';pan.style.display='block';pan.focus();mux=new JMuxer({node:'v',mode:'video',flushingTime:0,clearBuffer:true,fps:60,debug:false});mostrar()}
 // si el video se queda atras, salta al presente
 setInterval(()=>{if(!mux||!v.buffered.length)return;const fin=v.buffered.end(v.buffered.length-1);if(fin-v.currentTime>.35)v.currentTime=fin-.05;if(v.paused)v.play().catch(()=>{})},250);
 // cada segundo: sigue ahi el celular? avanza el video?
 setInterval(()=>{const n=performance.now(),normal=n-tic<2500;tic=n;if(!entro||!ws)return;if(document.hidden||!normal){ult=Math.max(ult,n-3000);quieto=0;vistos=0;return}
- di({t:'p'});if(n-ult>9000){ult=n;const v=ws;ws=null;v.close();if(mux){mux.destroy();mux=null}sonando=false;otraVez();return}
+ di({t:'p',u:cortes});if(n-ult>9000){ult=n;const v=ws;ws=null;v.close();if(mux){mux.destroy();mux=null}sonando=false;otraVez();return}
  if(!mux)return;quieto=v.error||v.readyState<2||vistos>1&&v.currentTime==tAntes?quieto+1:0;tAntes=v.currentTime;vistos=0;if(quieto>=3){abrir();di({t:'clave'})}},1000);
 // al volver de otra pestana el navegador puede haber soltado el video: se empieza de nuevo
 document.addEventListener('visibilitychange',()=>{if(document.hidden||!entro||!mux)return;ult=performance.now();abrir();di({t:'clave'})});

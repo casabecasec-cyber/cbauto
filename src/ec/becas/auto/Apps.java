@@ -31,7 +31,13 @@ public final class Apps {
         }
 
         public Drawable icon(PackageManager pm) {
-            return info.loadIcon(pm);
+            // sourceDir cambia al actualizarse la app: el icono viejo no se queda
+            String key = component.flattenToString() + info.activityInfo.applicationInfo.sourceDir;
+            Drawable.ConstantState s = icons.get(key);
+            if (s != null) return s.newDrawable();
+            Drawable d = info.loadIcon(pm);
+            if (d != null && d.getConstantState() != null) icons.put(key, d.getConstantState());
+            return d;
         }
     }
 
@@ -40,6 +46,7 @@ public final class Apps {
 
     // categorias del menu de inicio; MAPS y MUSIC son las que quedan con el auto en marcha
     static final int ALL = -1, OTHER = 0, MAPS = 1, MUSIC = 2, VIDEO = 3, CHAT = 4, GAMES = 5, WEB = 6;
+    private static final android.util.LruCache<String, Drawable.ConstantState> icons = new android.util.LruCache<>(400);
     private static final java.util.Map<String, Integer> kinds = new java.util.concurrent.ConcurrentHashMap<>();
     // Android solo sabe la categoria si la app la declara: las conocidas van por nombre de paquete,
     // y la musica antes que el video (YouTube Music contiene «youtube»)

@@ -273,23 +273,44 @@ public final class HomeActivity extends Activity {
         }
         MotionGuard.start(this, motion);
         showMotion();
+        // la primera vez enseguida; al volver de una app, cuando ya termino el cambio de pantalla
+        status.removeCallbacks(refresh);
+        status.postDelayed(refresh, all.isEmpty() ? 0 : 1200);
+    }
+
+    @Override
+    protected void onStop() {
+        status.removeCallbacks(refresh);
+        MotionGuard.stop(motion);
+        super.onStop();
+    }
+
+    private final Runnable refresh = this::refresh;
+    private String listed = "";
+
+    /** Lee las apps en segundo plano y solo rehace el menu si algo cambio. */
+    private void refresh() {
         new Thread(() -> {
+            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
             List<Apps.App> apps = Apps.byUse(this);
-            for (Apps.App a : apps) Apps.kind(this, a.component.getPackageName()); // queda en memoria
+            StringBuilder b = new StringBuilder();
+            for (Apps.App a : apps) {
+                Apps.kind(this, a.component.getPackageName()); // queda en memoria
+                b.append(a.component.flattenToString()).append(a.label).append(a.info.activityInfo.applicationInfo.sourceDir);
+            }
+            String now = b.toString();
+            if (now.equals(listed)) return;
+            for (int i = 0; i < Math.min(DOCK, apps.size()); i++) apps.get(i).icon(getPackageManager());
             runOnUiThread(() -> {
+                listed = now;
                 all = apps;
                 buildDock();
                 buildChips();
                 tiles.rebuild();
                 grid.setEmptyView(empty);
             });
+            for (Apps.App a : apps) a.icon(getPackageManager()); // para que el panel abra sin tirones
         }, "becasauto-inicio").start();
-    }
-
-    @Override
-    protected void onStop() {
-        MotionGuard.stop(motion);
-        super.onStop();
     }
 
     /** Es el inicio: Atras cierra el panel, no el menu. */
