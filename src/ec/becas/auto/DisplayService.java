@@ -654,12 +654,14 @@ public final class DisplayService extends IDisplayService.Stub {
     private synchronized void applyPhoneMode() {
         try {
             boolean lit = keepPhoneOn || !keyboardHere;
-            if (ownGroup && !lit) {
+            // un Samsung dormido congela las apps al rato: ahi el celular sigue despierto, en negro
+            if (ownGroup && !lit && !PhonePower.SOFT_DARK) {
                 if (phone != null) phone.releaseNow();
             } else {
                 if (phone == null) {
                     if (!carOn) return;
                     phone = new PhonePower(context, dm(), !lit);
+                    phone.onRest(this::showRest);
                 }
                 phone.setDark(!lit);
                 phone.keep(carOn);
@@ -678,15 +680,32 @@ public final class DisplayService extends IDisplayService.Stub {
     private final Handler carWatch = new Handler(Looper.getMainLooper());
     private final Runnable carCheck = this::carCheck;
 
+    /** Samsung: el celular en negro y con brillo minimo, tambien sobre la pantalla de bloqueo. */
+    private void showRest() {
+        Intent i = new Intent().setComponent(new ComponentName("ec.becas.auto", "ec.becas.auto.Reposo"))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
+        String r = start(i, null, 0, ActivityOptions.makeBasic().setLaunchDisplayId(Display.DEFAULT_DISPLAY).toBundle());
+        if (!"ok".equals(r)) Log.w(TAG, "reposo: " + r);
+    }
+
+    private final long[] carWakes = new long[3];
+    private int carWakeCount;
+
     private void watchCar() {
         carWatch.removeCallbacks(carCheck);
-        if (carOn && ownGroup) carWatch.postDelayed(carCheck, 500);
+        if (carOn && ownGroup) carWatch.postDelayed(carCheck, 1000);
     }
 
     private synchronized void carCheck() {
         if (!carOn || !ownGroup || display == null) return;
         try {
             if (display.getDisplay().getState() == Display.STATE_OFF) {
+                long now = SystemClock.uptimeMillis();
+                if (carWakeCount >= 3 && now - carWakes[carWakeCount % 3] < 60_000) {
+                    Log.w(TAG, "car display insists on sleeping: left alone");
+                    return; // el siguiente toque vuelve a llamar a keepRunning
+                }
+                carWakes[carWakeCount++ % 3] = now;
                 Log.i(TAG, "car display went to sleep with the phone: woken again");
                 dropCarLock();
                 carLock(true);
@@ -748,8 +767,38 @@ public final class DisplayService extends IDisplayService.Stub {
                 .setComponent(component)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
         // an existing task of the app moves to the launch display (checked on Android 17)
+        // una app que ya estaba abierta en el celular conservaria su tamano (se veria pequena): empieza de nuevo
+        closeElsewhere(component.getPackageName());
         Bundle options = ActivityOptions.makeBasic().setLaunchDisplayId(displayId).toBundle();
         return start(intent, null, 0, options);
+    }
+
+    private void closeElsewhere(String pkg) {
+        if ("ec.becas.auto".equals(pkg)) return;
+        try {
+            Object atm = Class.forName("android.app.ActivityTaskManager").getMethod("getService").invoke(null);
+            for (Method m : atm.getClass().getMethods()) {
+                if (!m.getName().equals("getTasks")) continue;
+                Class<?>[] p = m.getParameterTypes();
+                Object[] a = new Object[p.length];
+                for (int i = 0; i < p.length; i++) {
+                    if (p[i] == int.class) a[i] = i == 0 ? 100 : -1; // INVALID_DISPLAY: todas
+                    else if (p[i] == boolean.class) a[i] = false;
+                }
+                Method remove = atm.getClass().getMethod("removeTask", int.class);
+                java.lang.reflect.Field on = android.app.TaskInfo.class.getField("displayId");
+                for (Object t : (List<?>) m.invoke(atm, a)) {
+                    android.app.TaskInfo info = (android.app.TaskInfo) t;
+                    if (on.getInt(info) == displayId || info.baseActivity == null
+                            || !pkg.equals(info.baseActivity.getPackageName())) continue;
+                    remove.invoke(atm, info.taskId);
+                    Log.i(TAG, "closed on the phone first: " + pkg);
+                }
+                return;
+            }
+        } catch (Throwable t) {
+            Log.i(TAG, "tasks elsewhere: " + describe(t));
+        }
     }
 
     /** startActivity como usuario shell. */
@@ -855,6 +904,26 @@ public final class DisplayService extends IDisplayService.Stub {
             KeyEvent e = new KeyEvent(now, now, action, keyCode, 0, 0, KeyCharacterMap.VIRTUAL_KEYBOARD,
                     0, 0, InputDevice.SOURCE_KEYBOARD);
             inject(e, id);
+        }
+    }
+
+    /** Para el informe: lo que hizo el motor y como esta la energia; nada de otras apps. */
+    @Override
+    public String report() {
+        String cmd = "getprop ro.product.model; getprop ro.build.version.release; getprop ro.build.version.oneui; date;"
+                + " dumpsys power | grep -E 'mWakefulness|BecasAuto|AnyAuto' | head -30;"
+                + " dumpsys deviceidle | grep -E 'mState=|mLightState=' | head -4;"
+                + " logcat -d -v time -t 6000 -s AnyAuto.shell AnyAuto AnyAuto.car BecasAuto.motor BecasAuto.pc | tail -400";
+        try {
+            java.lang.Process p = new ProcessBuilder("/system/bin/sh", "-c", cmd).redirectErrorStream(true).start();
+            java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+            byte[] b = new byte[4096];
+            try (java.io.InputStream in = p.getInputStream()) {
+                for (int n; (n = in.read(b)) > 0; ) if (o.size() < 180_000) o.write(b, 0, n);
+            }
+            return info() + "\n" + o.toString("UTF-8");
+        } catch (Throwable t) {
+            return describe(t);
         }
     }
 

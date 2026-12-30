@@ -23,8 +23,8 @@ JAR=$SDK/platforms/android-$COMPILE_SDK/android.jar
 
 APP_ID=ec.becas.auto
 TARGET_SDK=35
-VERSION_CODE=211
-VERSION_NAME=2.1
+VERSION_CODE=220
+VERSION_NAME=2.2
 APK=becasauto.apk
 
 if [ "$1" = "clean" ]; then rm -rf build $APK; echo "removed build/"; exit 0; fi

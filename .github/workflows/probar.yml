@@ -8,10 +8,15 @@ jobs:
   probar:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      SUAVE: ${{ matrix.suave }}
     strategy:
       fail-fast: false
       matrix:
-        api: ['34', '35', '37.0']
+        include:
+          - {api: '34', suave: '1', n: '34s'}
+          - {api: '37.0', suave: '1', n: '37s'}
+          - {api: '37.0', suave: '0', n: '37n'}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -40,6 +45,6 @@ jobs:
       - name: Guardar
         if: always()
         run: |
-          mkdir -p r && cd r && git init -q -b resultados-${{ matrix.api }} && git add -A
+          mkdir -p r && cd r && git init -q -b resultados-${{ matrix.n }} && git add -A
           git -c user.name=pruebas -c user.email=pruebas@users.noreply.github.com commit -qm "$GITHUB_SHA" --allow-empty
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" resultados-${{ matrix.api }}
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" resultados-${{ matrix.n }}

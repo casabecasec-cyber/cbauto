@@ -48,7 +48,7 @@ public final class HelpActivity extends Activity {
         para(col, "Monitor o televisor con Miracast: toca Buscar y elige la pantalla. El celular pasa a ser el control.");
         para(col, "Se usa en una pantalla a la vez: si abres BecasAuto en el auto, el auto tiene prioridad.");
 
-        para(col, "Puedes apagar la pantalla del celular con su botón: queda bloqueado y BecasAuto sigue. Para usarlo mientras tanto, presiona el botón dos veces seguidas.");
+        para(col, "Puedes apagar la pantalla del celular con su botón: queda bloqueado y BecasAuto sigue. Para usarlo mientras tanto, presiona el botón dos veces seguidas. En Samsung es distinto: el celular muestra una pantalla negra; déjalo así y tócala dos veces para usarlo.");
 
         heading(col, "Fondo de pantalla");
         para(col, "En la pantalla principal toca Fondo de pantalla: el auto futurista, una imagen tuya o el fondo sin animación.");

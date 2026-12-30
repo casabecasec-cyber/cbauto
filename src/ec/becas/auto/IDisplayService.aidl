@@ -102,6 +102,9 @@ interface IDisplayService {
     // mientras tanto el celular calla. null lo detiene. Devuelve "ok" o el motivo.
     String audio(in ParcelFileDescriptor pipe) = 23;
 
+    // Lo que hizo el motor, para enviarlo cuando algo falla.
+    String report() = 24;
+
     // Texto del teclado de la computadora, en el campo elegido.
     oneway void text(String s) = 22;
 

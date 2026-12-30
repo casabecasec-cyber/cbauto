@@ -374,6 +374,11 @@ public final class Mirror implements Touch.Sink, Shell.Listener {
         openHome();
     }
 
+    /** Se ve en el auto, una computadora o un monitor. */
+    static boolean elsewhere() {
+        return deskShowing != null || carShowing != null;
+    }
+
     static boolean deskShowing() {
         return deskShowing != null && carShowing == null;
     }
@@ -544,7 +549,7 @@ public final class Mirror implements Touch.Sink, Shell.Listener {
      * it went to sleep (worker thread). A knob car has no other way to do it.
      */
     private void wake() {
-        if (car && pushedKeep) call(s -> s.keepRunning(true));
+        if ((car || desk) && pushedKeep) call(s -> s.keepRunning(true));
     }
 
     private final Runnable pointerClick = this::pointerClick;
@@ -733,7 +738,7 @@ public final class Mirror implements Touch.Sink, Shell.Listener {
         if (!open && button != Compositor.NAV_APPS) return;
         compositor.navPressed(button);
         // like a finger on the app: wakes the phone again if the user had put it to sleep
-        if (car && pushedKeep) call(s -> s.keepRunning(true));
+        if ((car || desk) && pushedKeep) call(s -> s.keepRunning(true));
         switch (button) {
             case Compositor.NAV_BACK:
                 call(s -> s.key(KeyEvent.KEYCODE_BACK));
@@ -883,7 +888,7 @@ public final class Mirror implements Touch.Sink, Shell.Listener {
     public void back() {
         io.post(() -> {
             // like a finger on the app: wakes the phone again if the user had put it to sleep
-            if (car && pushedKeep) call(s -> s.keepRunning(true));
+            if ((car || desk) && pushedKeep) call(s -> s.keepRunning(true));
             call(s -> s.key(KeyEvent.KEYCODE_BACK));
         });
     }
@@ -987,7 +992,7 @@ public final class Mirror implements Touch.Sink, Shell.Listener {
         }
         try {
             // a finger on the car screen wakes the phone again if the user had put it to sleep
-            if (car && e.getActionMasked() == MotionEvent.ACTION_DOWN) s.keepRunning(true);
+            if ((car || desk) && e.getActionMasked() == MotionEvent.ACTION_DOWN) s.keepRunning(true);
             s.touch(e);
         } catch (RemoteException ex) {
             lost(s);

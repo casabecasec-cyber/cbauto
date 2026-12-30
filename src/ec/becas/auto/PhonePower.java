@@ -2,6 +2,7 @@ package ec.becas.auto;
 
 import android.content.Context;
 import android.hardware.display.DisplayManager;
+import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.PowerManager;
@@ -37,6 +38,24 @@ final class PhonePower {
     private static final String TAG = "AnyAuto.shell";
     private static final long WATCH_MS = 400;
     private static final long TWICE_MS = 5000;
+    // Nunca pelear con el celular: si vuelve a dormirse tantas veces en un minuto, se le deja.
+    private static final int MAX_WAKES = 3;
+    private static final long WAKES_WINDOW_MS = 60_000;
+    private final long[] wakes = new long[MAX_WAKES];
+    private int wakeCount;
+    // Samsung no acepta que le apaguen solo el panel (se duerme o parpadea): ahi la pantalla queda
+    // encendida y en negro, con Reposo
+    static final boolean SOFT_DARK = "samsung".equalsIgnoreCase(Build.MANUFACTURER) || test();
+
+    /** Las pruebas en emulador imitan a Samsung con setprop debug.becasauto.negro 1. */
+    private static boolean test() {
+        try {
+            return "1".equals(Class.forName("android.os.SystemProperties").getMethod("get", String.class)
+                    .invoke(null, "debug.becasauto.negro"));
+        } catch (Throwable t) {
+            return false;
+        }
+    }
     // the car switches between AnyAuto's grid, the app and other screens: release only when it
     // has stayed away this long, so the phone does not light up and sleep on every switch
     static final long GRACE_MS = 8000;
@@ -153,7 +172,7 @@ final class PhonePower {
             holdLock();
             if (on) {
                 blank();
-            } else {
+            } else if (!SOFT_DARK) {
                 setPhonePower(Display.STATE_UNKNOWN);
                 h.postDelayed(checkRestored, 500);
             }
@@ -185,6 +204,7 @@ final class PhonePower {
         armed = true;
         Log.i(TAG, "phone kept awake with its screen " + (dark ? "off" : "on") + (wokeIt ? " (woken for the car)" : ""));
         blank();
+        rest();
         h.removeCallbacks(watch);
         h.postDelayed(watch, WATCH_MS);
     }
@@ -194,7 +214,7 @@ final class PhonePower {
         public void run() {
             if (!armed) return;
             if (!pm.isInteractive()) {
-                if (dark && !lit && !fights && SystemClock.uptimeMillis() - lastBlank < SLEPT_AFTER_BLANK_MS && !byButton()) {
+                if (dark && !lit && !fights && !SOFT_DARK && SystemClock.uptimeMillis() - lastBlank < SLEPT_AFTER_BLANK_MS && !byButton()) {
                     // asleep right after we darkened it: the phone treats a dark screen as sleep
                     giveUpDark("it falls asleep when its screen is powered off");
                     h.postDelayed(this, WATCH_MS);
@@ -202,23 +222,44 @@ final class PhonePower {
                 }
                 // el boton de encendido: el celular queda bloqueado, y la imagen sigue
                 long now = SystemClock.uptimeMillis();
+                long oldest = wakes[wakeCount % MAX_WAKES];
+                if (wakeCount >= MAX_WAKES && now - oldest < WAKES_WINDOW_MS) {
+                    Log.w(TAG, "phone insists on sleeping: left alone; the picture pauses until it is touched");
+                    armed = false;
+                    lit = false;
+                    releaseLock();
+                    return;
+                }
+                wakes[wakeCount++ % MAX_WAKES] = now;
                 lit = !lit && now - lastSleep < TWICE_MS;
                 lastSleep = lit ? -TWICE_MS : now;
                 wokeIt = !lit; // al terminar vuelve a dormir, como lo dejo la persona
                 settleUntil = now + WAKE_SETTLE_MS;
                 Log.i(TAG, "phone locked with its button; woken again with its screen " + (lit ? "on" : "off"));
                 releaseLock();
-                if (lit) setPhonePower(Display.STATE_UNKNOWN);
+                if (lit && !SOFT_DARK) setPhonePower(Display.STATE_UNKNOWN);
                 holdLock(); // ACQUIRE_CAUSES_WAKEUP
                 if (!pm.isInteractive()) wakeUp();
                 blank();
-                h.postDelayed(this, WATCH_MS);
+                if (!lit) rest();
+                h.postDelayed(this, WATCH_MS * 4);
                 return;
             }
             blank();
             h.postDelayed(this, WATCH_MS);
         }
     };
+
+    private Runnable resting;
+
+    /** Quien muestra la pantalla negra en el celular. */
+    void onRest(Runnable r) {
+        resting = r;
+    }
+
+    private void rest() {
+        if (SOFT_DARK && dark && !lit && resting != null) resting.run();
+    }
 
     /** La durmio el boton de encendido (PowerManager.GO_TO_SLEEP_REASON_POWER_BUTTON). */
     private boolean byButton() {
@@ -237,8 +278,10 @@ final class PhonePower {
         if (wokeIt) {
             goToSleep();
         } else {
-            setPhonePower(Display.STATE_UNKNOWN); // 0: back to the state the system wants
-            h.postDelayed(checkRestored, 500);
+            if (!SOFT_DARK) {
+                setPhonePower(Display.STATE_UNKNOWN); // 0: back to the state the system wants
+                h.postDelayed(checkRestored, 500);
+            }
         }
         releaseLock();
         Log.i(TAG, "phone released" + (wokeIt ? ", back to sleep" : ", screen back on"));
@@ -246,7 +289,7 @@ final class PhonePower {
 
     /** The wake lock for now: bright while the screen is to be dark, dim while it stays on. */
     private void holdLock() {
-        PowerManager.WakeLock want = dark && !lit && !fights ? brightLock : dimLock;
+        PowerManager.WakeLock want = dark && !lit && !fights && !SOFT_DARK ? brightLock : dimLock;
         if (held == want) return;
         want.acquire();
         if (held != null) held.release();
@@ -285,7 +328,7 @@ final class PhonePower {
     private void blank() {
         // asleep (the power button, or going to sleep right now): nothing to darken, and not a
         // darkening that the flicker guard should count
-        if (!dark || lit || fights || !pm.isInteractive()) return;
+        if (SOFT_DARK || !dark || lit || fights || !pm.isInteractive()) return;
         Display d = dm.getDisplay(Display.DEFAULT_DISPLAY);
         if (d != null && d.getState() == Display.STATE_OFF) return;
         long now = SystemClock.uptimeMillis();

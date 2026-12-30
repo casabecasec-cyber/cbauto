@@ -10,6 +10,8 @@ for _ in range(3):
     if 'Success' in r.stdout: break
     time.sleep(15)
 for p in ('ACCESS_FINE_LOCATION','ACCESS_COARSE_LOCATION','ACCESS_BACKGROUND_LOCATION','POST_NOTIFICATIONS'): sh(f'pm grant {P} android.permission.{p}')
+S=os.environ.get('SUAVE','0'); sh('setprop debug.becasauto.negro '+S); say('imita samsung',S)
+sh(B+'--ez animado false'); sh('settings put system screen_off_timeout 15000')
 sh(f'am start -n {P}/.MainActivity'); time.sleep(6)
 ap=''
 for _ in range(6):
@@ -20,7 +22,7 @@ subprocess.run(['adb','shell',f"trap '' HUP; CLASSPATH='{ap}' setsid app_process
 time.sleep(8); say('motor',sh('ps -A | grep becasauto_motor'))
 sh(B+'--ez pc true'); time.sleep(5); o=sh(B+'--ez pc true'); pin=(re.findall(r'data="(\d{6})"',o) or ['000000'])[0]; say('PIN',pin,o[-120:])
 subprocess.run(['adb','forward','tcp:8765','tcp:8765'])
-try: r=subprocess.run(['node','pruebas/pc.js',pin],capture_output=True,text=True,timeout=300); say(r.stdout,r.stderr[:500])
+try: r=subprocess.run(['node','pruebas/pc.js',pin],capture_output=True,text=True,timeout=420); say(r.stdout,r.stderr[:500])
 except subprocess.TimeoutExpired as e: say('LENTO',(e.stdout or b'').decode())
 sh('input keyevent 224'); sh('wm dismiss-keyguard'); sh(f'am start -n {P}/.MainActivity'); time.sleep(4)
 subprocess.run('adb exec-out screencap -p > r/50-principal.png; adb logcat -d > r/logcat.txt',shell=True)

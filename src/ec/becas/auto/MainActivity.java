@@ -39,7 +39,7 @@ public final class MainActivity extends Activity implements Shell.Listener {
             MENU_NAV_SIDE = 8, MENU_POINTER = 9, MENU_STRETCH = 10,
             MENU_RESOLUTION = 11;
 
-    private static final int PICK = 9;
+    private static final int PICK = 9, MENU_REPORT = 21;
     private LinearLayout cards;
     private TextView section, sectionCount, heroLine;
     private View empty;
@@ -166,6 +166,7 @@ public final class MainActivity extends Activity implements Shell.Listener {
         menu.add(0, MENU_RESOLUTION, 3, "Resolución de imagen");
         menu.add(0, MENU_POINTER, 3, "Botones de puntero (perilla)").setCheckable(true)
                 .setChecked(Prefs.pointerButtons(this));
+        menu.add(0, MENU_REPORT, 5, "Enviar informe de falla");
         menu.add(0, MENU_HELP, 6, "Ayuda");
         menu.add(0, MENU_INSTALL, 7, "Instalación para el auto");
         return true;
@@ -264,6 +265,10 @@ public final class MainActivity extends Activity implements Shell.Listener {
                     })
                     .setNegativeButton("Cerrar", null)
                     .show();
+            return true;
+        }
+        if (item.getItemId() == MENU_REPORT) {
+            report();
             return true;
         }
         if (item.getItemId() == MENU_HELP) {
@@ -381,6 +386,12 @@ public final class MainActivity extends Activity implements Shell.Listener {
             cards.addView(c);
         }
 
+        if (!getSystemService(android.os.PowerManager.class).isIgnoringBatteryOptimizations(getPackageName())) {
+            cards.addView(card(R.drawable.ic_phone_sleep, "Que la batería no la congele",
+                    "Con la pantalla apagada, algunos celulares, como los Samsung, congelan las apps al rato. "
+                            + "Permite que BecasAuto siga funcionando. Solo gasta batería mientras la usas en otra pantalla.",
+                    Ui.filled(this, "Permitir"), v -> battery()));
+        }
         // el bloqueo en movimiento necesita la velocidad del GPS
         if (!MotionGuard.allowed(this)) {
             boolean half = MotionGuard.preciseAllowed(this);
@@ -396,7 +407,8 @@ public final class MainActivity extends Activity implements Shell.Listener {
         if (!onCar && group != 0 && !Prefs.keepPhoneOn(this) && !Prefs.darkNoteHidden(this)) {
             View c = card(R.drawable.ic_phone_sleep,
                     group == 1 ? "El celular se oscurece en el auto" : "El celular puede oscurecerse en el auto",
-                    "Puedes apagarlo y bloquearlo: la imagen sigue en el auto o la computadora. Si necesitas usarlo mientras tanto, presiona dos veces el botón de encendido. Para dejarla encendida: ⋮ → Mantener encendido el celular.",
+                    PhonePower.SOFT_DARK ? "Mientras BecasAuto se ve en el auto o la computadora, el celular muestra una pantalla negra para ahorrar batería. Déjalo así, sin apagarlo con el botón. Para usarlo, toca la pantalla dos veces."
+                            : "Puedes apagarlo y bloquearlo: la imagen sigue en el auto o la computadora. Si necesitas usarlo mientras tanto, presiona dos veces el botón de encendido. Para dejarla encendida: ⋮ → Mantener encendido el celular.",
                     Ui.textButton(this, "Entendido"), v -> {
                         Prefs.hideDarkNote(this);
                         refresh();
@@ -500,6 +512,37 @@ public final class MainActivity extends Activity implements Shell.Listener {
         b.addView(t);
         b.setOnClickListener(l);
         r.addView(b, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+    }
+
+    /** Un archivo de texto en Descargas con lo que hizo el motor, para compartirlo. */
+    private void report() {
+        toast("Preparando el informe…");
+        new Thread(() -> {
+            IDisplayService s = Shell.service();
+            try {
+                String t = "BecasAuto " + versionCode() + "\n" + (s == null ? "Motor apagado: " + Motor.error() : s.report());
+                android.content.ContentValues v = new android.content.ContentValues();
+                v.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, "BecasAuto-informe.txt");
+                v.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "text/plain");
+                Uri u = getContentResolver().insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                try (java.io.OutputStream o = getContentResolver().openOutputStream(u)) {
+                    o.write(t.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                }
+                runOnUiThread(() -> startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain")
+                        .putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Enviar informe")));
+            } catch (Exception e) {
+                runOnUiThread(() -> toast("No se pudo crear el informe."));
+            }
+        }, "becasauto-informe").start();
+    }
+
+    private void battery() {
+        try {
+            startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                    Uri.parse("package:" + getPackageName())));
+        } catch (ActivityNotFoundException e) {
+            startActivity(new Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+        }
     }
 
     private void background() {

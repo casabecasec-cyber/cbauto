@@ -36,6 +36,10 @@ public final class Headless extends BroadcastReceiver {
             Mirror.openFromHome(c, ComponentName.unflattenFromString(intent.getStringExtra("abre")));
             return;
         }
+        if (intent.hasExtra("animado")) {
+            Fondo.setAnimated(c, intent.getBooleanExtra("animado", true));
+            return;
+        }
         // --ez tono true: un pitido de cinco segundos, para probar el sonido
         if (intent.getBooleanExtra("tono", false)) {
             new android.media.ToneGenerator(android.media.AudioManager.STREAM_MUSIC, 90)
