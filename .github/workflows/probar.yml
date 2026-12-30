@@ -20,7 +20,7 @@ jobs:
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
-          sh build.sh
+          mkdir -p r; set -o pipefail; sh build.sh 2>&1 | tee r/registro.txt
           npm i --no-save playwright-core >/dev/null
       - name: KVM
         run: |
