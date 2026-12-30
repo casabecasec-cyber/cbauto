@@ -55,6 +55,18 @@ public final class Apps {
             {WEB, "chrome", "firefox", "browser", "com.opera", "brave", "microsoft.emmx", "duckduckgo"},
     };
 
+    // protegen su video: fuera de la pantalla del celular salen en negro
+    private static final String[] PROTECTED = {"netflix", "disney", "amazon.avod", "com.hbo", "wbd.stream", "crunchyroll",
+            "paramount", "com.cbs.app", "starz", "directvgo", "com.dtv", "apple.atve", "com.univision.vix"};
+
+    static boolean isProtected(String pkg) {
+        String low = pkg.toLowerCase(java.util.Locale.ROOT);
+        for (String s : PROTECTED) {
+            if (low.contains(s)) return true;
+        }
+        return false;
+    }
+
     static int kind(Context c, String pkg) {
         Integer k = kinds.get(pkg);
         if (k == null) kinds.put(pkg, k = findKind(c, pkg));

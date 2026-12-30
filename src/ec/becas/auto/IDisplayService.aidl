@@ -100,7 +100,7 @@ interface IDisplayService {
     // resultado (Android 14 y anteriores) o null. Devuelve "ok" o el motivo.
     // El sonido del celular hacia la computadora: PCM de 16 bits, estereo, 48 kHz, por este tubo;
     // mientras tanto el celular calla. null lo detiene. Devuelve "ok" o el motivo.
-    String audio(in ParcelFileDescriptor out) = 23;
+    String audio(in ParcelFileDescriptor pipe) = 23;
 
     // Texto del teclado de la computadora, en el campo elegido.
     oneway void text(String s) = 22;
