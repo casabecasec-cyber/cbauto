@@ -19,7 +19,7 @@ for _ in range(6):
     o=sh(f'pm path {P}')
     if ':' in o: ap=o.split(':')[1]; break
     say('pm path:',o); time.sleep(10)
-subprocess.run(['adb','shell',f"trap '' HUP; CLASSPATH='{ap}' setsid app_process /system/bin --nice-name=becasauto_motor {P}.MotorMain </dev/null >/dev/null 2>&1 & sleep 2"],timeout=60)
+import shlex; M=f"trap '' HUP; CLASSPATH='{ap}' setsid app_process /system/bin --nice-name=becasauto_motor {P}.MotorMain </dev/null >/dev/null 2>&1 & sleep 2"; os.environ['MOTOR']='adb shell '+shlex.quote(M); subprocess.run(['adb','shell',M],timeout=60)
 time.sleep(8); say('motor',sh('ps -A | grep becasauto_motor'))
 sh(B+'--ez pc true'); time.sleep(5); o=sh(B+'--ez pc true'); pin=(re.findall(r'data="(\d{6})"',o) or ['000000'])[0]; say('PIN',pin,o[-120:])
 subprocess.run(['adb','forward','tcp:8765','tcp:8765'])

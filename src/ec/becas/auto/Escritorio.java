@@ -321,7 +321,12 @@ public final class Escritorio extends Service {
             return;
         }
         Session old = session;
-        if (old != null) old.close(); // la ultima computadora manda
+        if (old != null) { // la ultima computadora manda; a la anterior se le dice, para que no insista
+            Thread t = new Thread(() -> old.tell("error", "Se conectó otra pantalla."), "becasauto-aviso");
+            t.start();
+            t.join(400);
+            old.close();
+        }
         session = s;
         c.setSoTimeout(0);
         try {
@@ -333,7 +338,7 @@ public final class Escritorio extends Service {
 
     // ------------------------------------------------------------------ una computadora conectada
 
-    private final class Session {
+    private final class Session implements Shell.Listener {
         private final Socket socket;
         private final DataInputStream in;
         private final OutputStream out;
@@ -375,12 +380,51 @@ public final class Escritorio extends Service {
             mirror.asDesk(false);
             mirror.surface(surface, w, h, Math.max(120, h * 160 / 660));
             if (sound) sound(true);
+            Shell.addListener(this);
+            tellMotor();
             for (String m; !closed && (m = read()) != null; ) {
                 try {
                     input(new JSONObject(m));
                 } catch (org.json.JSONException e) {
                     break;
                 }
+            }
+        }
+
+        private volatile boolean motorDown;
+
+        /** Sin motor no hay imagen nueva: la computadora lo dice en vez de quedarse congelada. */
+        @Override
+        public void onShellChanged() {
+            new Thread(this::tellMotor, "becasauto-aviso").start();
+        }
+
+        private synchronized void tellMotor() {
+            boolean down = !Shell.alive();
+            if (closed || !down && !motorDown) return;
+            motorDown = down;
+            try {
+                say(new JSONObject().put("motor", !down).put("texto", down ? Motor.whyOff(Escritorio.this) : ""));
+            } catch (IOException | org.json.JSONException e) {
+                close();
+            }
+        }
+
+        void tell(String key, String text) {
+            try {
+                say(new JSONObject().put(key, text));
+            } catch (IOException | org.json.JSONException e) {
+                close();
+            }
+        }
+
+        private void sync() {
+            try {
+                Bundle p = new Bundle();
+                p.putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0);
+                codec.setParameters(p);
+            } catch (IllegalStateException e) {
+                // se estaba cerrando
             }
         }
 
@@ -537,6 +581,16 @@ public final class Escritorio extends Service {
                 case "sonido":
                     sound(j.optBoolean("on"));
                     break;
+                case "p":
+                    try {
+                        say(new JSONObject().put("p", 1));
+                    } catch (IOException | org.json.JSONException e) {
+                        close();
+                    }
+                    break;
+                case "clave":
+                    sync();
+                    break;
                 case "inicio":
                     m.openHome();
                     break;
@@ -631,6 +685,7 @@ public final class Escritorio extends Service {
         }
 
         synchronized void close() {
+            Shell.removeListener(this);
             if (closed) return;
             closed = true;
             try {

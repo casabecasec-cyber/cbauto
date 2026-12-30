@@ -324,6 +324,14 @@ public final class HomeActivity extends Activity {
     private void status(String s) {
         status.setText(s);
         status.setVisibility(s.isEmpty() ? View.GONE : View.VISIBLE);
+        status.removeCallbacks(clearStatus);
+        if (!s.isEmpty()) status.postDelayed(clearStatus, 8000);
+    }
+
+    private final Runnable clearStatus = this::clearStatus;
+
+    private void clearStatus() {
+        status("");
     }
 
     private void launch(View v, Apps.App a) {
@@ -336,8 +344,10 @@ public final class HomeActivity extends Activity {
         if (Apps.isProtected(a.component.getPackageName())) {
             // abrirla solo dejaria la pantalla en negro con el sonido de fondo
             toggle(false);
-            status(a.label + " protege su video y aquí saldría en negro.");
-            if (Mirror.deskShowing()) Escritorio.protectedApp(a.label, a.component.getPackageName());
+            boolean desk = Mirror.deskShowing();
+            status(a.label + " protege su video y aquí saldría en negro."
+                    + (desk && Escritorio.connected() ? " Ábrela en otra pestaña del navegador." : ""));
+            if (desk) Escritorio.protectedApp(a.label, a.component.getPackageName());
             return;
         }
         Mirror.openFromHome(this, a.component);

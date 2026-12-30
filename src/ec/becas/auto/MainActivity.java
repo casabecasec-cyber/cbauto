@@ -316,7 +316,8 @@ public final class MainActivity extends Activity implements Shell.Listener {
                 break;
             case MOTOR_OFF:
                 cards.addView(card(R.drawable.ic_shell, "Paso 1: inicia el motor",
-                        Motor.error() != null ? Motor.error() : Motor.alone(this)
+                        !Motor.usbDebug(this) && !Motor.debugOn(this) && PhonePower.SOFT_DARK ? Motor.whyOff(this)
+                                : Motor.error() != null ? Motor.error() : Motor.alone(this)
                                 ? "Se apagó, seguramente por un reinicio. Con WiFi arranca solo."
                                 : "Enciende Depuración inalámbrica en Ajustes y toca Iniciar.",
                         Ui.filled(this, "Iniciar"), v -> {
@@ -341,7 +342,7 @@ public final class MainActivity extends Activity implements Shell.Listener {
                 if (Motor.supported() && Motor.paired(this) && !Motor.usbDebug(this)) {
                     cards.addView(card(R.drawable.ic_phone_alert, "Enciende Depuración por USB",
                             "Sin ella, el motor se apaga cuando sales del WiFi y BecasAuto no funcionaría en el auto. "
-                                    + "En un Samsung puede impedirlo el Bloqueador automático (Ajustes → Seguridad y privacidad). "
+                                    + "En un Samsung lo impide el Bloqueador automático, que se vuelve a activar solo a los 30 minutos: en Ajustes → Seguridad y privacidad → Bloqueador automático, apaga «Activar automáticamente» y el Bloqueador. "
                                     + "Después de encenderla, abre BecasAuto y revisa que diga Motor activo.",
                             Ui.filled(this, "Abrir Ajustes"), v -> openDebugging()));
                 }

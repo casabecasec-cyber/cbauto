@@ -19,5 +19,8 @@ cp.execSync('adb shell settings put secure lockscreen.disabled 0');await mide('a
 const usa=async n=>{await p.mouse.click(38,207);await p.waitForTimeout(2000);await p.mouse.click(1195,620);await p.waitForTimeout(2500);await p.screenshot({path:'r/4'+n+'-uso.png'});cp.execSync("adb shell am broadcast -n ec.becas.auto/.Headless --es abre com.android.settings/.Settings");await p.waitForTimeout(5000);console.log('APAGADO uso',n,foco());await p.mouse.click(38,207);await p.waitForTimeout(1500)};
 await usa(4);cp.execSync('adb shell input keyevent 26');await p.waitForTimeout(6000);await mide('un boton');await usa(5);
 for(let i=0;i<8;i++){cp.execSync('adb shell input keyevent 223');await p.waitForTimeout(2500)}await mide('insiste en dormir');await p.mouse.click(700,300);await p.waitForTimeout(3000);await mide('tras tocar');
+const tapa=()=>p.evaluate(()=>document.getElementById('tapa').innerText+'|'+document.getElementById('tapa').className+'|'+document.getElementById('error').textContent);
+console.log('MOTOR vivo',await tapa());cp.execSync("adb shell 'kill $(pidof becasauto_motor)'");await p.waitForTimeout(4000);console.log('MOTOR muerto',await tapa());await p.screenshot({path:'r/46-motor.png'});
+cp.exec(process.env.MOTOR);await p.waitForTimeout(15000);console.log('MOTOR otra vez',await tapa());await p.screenshot({path:'r/47-motor.png'});
 cp.execSync('adb exec-out screencap -p > r/42-celular.png',{shell:'/bin/bash'});
 await b.close()})().catch(e=>{console.log('FALLO',e.message);process.exit(1)})

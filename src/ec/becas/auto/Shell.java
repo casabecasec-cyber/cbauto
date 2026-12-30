@@ -234,8 +234,18 @@ public final class Shell {
             binding = false;
             changed();
             // si el motor se cayo con la app abierta, se intenta levantar solo
-            if (app != null && !shizukuAlive()) main.postDelayed(Shell::connect, 1500);
+            if (app != null && !shizukuAlive()) main.postDelayed(retry, 1500);
         }
+    }
+
+    private static final Runnable retry = Shell::again;
+
+    /** Mientras el auto o la computadora esperan la imagen, se sigue intentando. */
+    private static void again() {
+        main.removeCallbacks(retry);
+        if (service != null) return;
+        connect();
+        if (Mirror.elsewhere()) main.postDelayed(retry, 15_000);
     }
 
     static void requestPermission() {

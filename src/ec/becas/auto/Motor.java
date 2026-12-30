@@ -195,6 +195,18 @@ final class Motor {
                 + MotorMain.class.getName() + " </dev/null >/dev/null 2>&1 & sleep 2";
     }
 
+    /** Lo que la persona puede hacer cuando el motor no esta. */
+    static String whyOff(Context c) {
+        if (starting) return "Se está encendiendo otra vez. Espera unos segundos.";
+        if (!usbDebug(c) && !debugOn(c)) {
+            return "El celular apagó la depuración" + ("samsung".equalsIgnoreCase(android.os.Build.MANUFACTURER)
+                    ? ": suele ser el Bloqueador automático, que se vuelve a activar solo a los 30 minutos. En Ajustes → "
+                    + "Seguridad y privacidad → Bloqueador automático, apaga «Activar automáticamente» y el Bloqueador. Luego "
+                    : ". Para seguir, ") + (alone(c) ? "abre BecasAuto con WiFi: el motor arranca solo." : "abre BecasAuto y enciende el motor.");
+        }
+        return error != null ? error : "BecasAuto está intentando encenderlo de nuevo. Si tarda, ábrela en el celular.";
+    }
+
     /** Con la depuracion USB encendida, el motor sigue vivo al salir del WiFi. */
     static boolean usbDebug(Context c) {
         return Settings.Global.getInt(c.getContentResolver(), Settings.Global.ADB_ENABLED, 0) == 1;
