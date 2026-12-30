@@ -49,10 +49,10 @@ public final class Apps {
             {MAPS, "com.waze", "google.android.apps.maps", "sygic", "com.here.", "osmand", "organicmaps", "tomtom",
                     "maps.me", "mapswithme"},
             {VIDEO, "youtube", "netflix", "disney", "amazon.avod", "videolan", "mxtech", "tiktok", "musically", "ugc.trill",
-                    "twitch", "hbo", "wbd.stream", "crunchyroll", "plex", "kodi", "iptv", "paraboli", "xtream", "vix", "pluto"},
-            {CHAT, "whatsapp", "telegram", "facebook", "instagram", "messenger", "twitter", "discord", "signal", "snapchat",
+                    "twitch", "com.hbo", "wbd.stream", "crunchyroll", "plexapp", "kodi", "iptv", "paraboli", "xtream", "com.univision.vix", "blim", "tv.pluto"},
+            {CHAT, "whatsapp", "telegram", "facebook", "instagram", "messenger", "twitter", "discord", "securesms", "snapchat",
                     "messaging", "threads"},
-            {WEB, "chrome", "firefox", "browser", "opera", "brave", "microsoft.emmx", "duckduckgo"},
+            {WEB, "chrome", "firefox", "browser", "com.opera", "brave", "microsoft.emmx", "duckduckgo"},
     };
 
     static int kind(Context c, String pkg) {

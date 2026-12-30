@@ -358,15 +358,6 @@ public final class MainActivity extends Activity implements Shell.Listener {
                         Ui.filled(this, "Permitir"), v -> Shell.requestPermission()));
                 break;
         }
-        // el bloqueo en movimiento necesita la velocidad del GPS
-        if (!MotionGuard.allowed(this)) {
-            boolean half = MotionGuard.preciseAllowed(this);
-            cards.addView(card(R.drawable.ic_car, half ? "Falta: ubicación todo el tiempo" : "Paso 3: activa el modo conducción",
-                    half ? "Elige «Permitir todo el tiempo»: en el auto, la pantalla del celular suele estar apagada."
-                            : "Con el auto en marcha solo quedan mapas y música; el resto vuelve al detenerte. "
-                            + "Usa la velocidad del GPS; BecasAuto no la guarda ni la envía. Sin este permiso, en el auto solo abren mapas y música.",
-                    Ui.filled(this, "Permitir"), v -> MotionGuard.request(this)));
-        }
         long version = versionCode();
         if (!installedForCar(this) && !Prefs.installCardHidden(this, version)) {
             View c = card(R.drawable.ic_car, "Paso 2: instálala para el auto", INSTALL_BODY,
@@ -379,6 +370,16 @@ public final class MainActivity extends Activity implements Shell.Listener {
             LinearLayout buttons = c.findViewWithTag("buttons");
             buttons.addView(hide, 0);
             cards.addView(c);
+        }
+
+        // el bloqueo en movimiento necesita la velocidad del GPS
+        if (!MotionGuard.allowed(this)) {
+            boolean half = MotionGuard.preciseAllowed(this);
+            cards.addView(card(R.drawable.ic_car, half ? "Falta: ubicación todo el tiempo" : "Paso 3: activa el modo conducción",
+                    half ? "Elige «Permitir todo el tiempo»: en el auto, la pantalla del celular suele estar apagada."
+                            : "Con el auto en marcha solo quedan mapas y música; el resto vuelve al detenerte. "
+                            + "Usa la velocidad del GPS; BecasAuto no la guarda ni la envía. Sin este permiso, en el auto solo abren mapas y música.",
+                    Ui.filled(this, "Permitir"), v -> MotionGuard.request(this)));
         }
 
         // before the first drives: a black phone is on purpose, not a crash

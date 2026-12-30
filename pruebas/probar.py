@@ -19,7 +19,7 @@ def tap(rx,wait=8):
     end=time.time()+wait
     while time.time()<end:
         for n in nodes():
-            if re.search(rx,(n.get('text') or '')+'|'+(n.get('content-desc') or '')):
+            if re.search(rx,n.get('text') or '\0') or re.search(rx,n.get('content-desc') or '\0'):
                 a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds'))); sh(f'input tap {(a+c)//2} {(b+d)//2}'); time.sleep(1.5); return True
         time.sleep(1)
     return False
@@ -32,18 +32,19 @@ def car(n): subprocess.run(['adb','pull','/data/local/tmp/anyauto-headless.png',
 def main(): sh(f'am start -n {P}/.MainActivity'); time.sleep(4)
 
 def a():
-    say(subprocess.run(['adb','install','-r','becasauto.apk'],capture_output=True,text=True).stdout); sh('logcat -c'); main(); shot('1-inicio'); say(texts())
+    say(subprocess.run(['adb','install','-r','becasauto.apk'],capture_output=True,text=True).stdout); sh('logcat -G 16M'); sh('logcat -c'); main(); shot('1-inicio'); say(texts())
 step('abre',a)
 def b():
     say('wifi',sh('dumpsys wifi | grep -m2 -E "Wi-Fi is|mWifiInfo"'))
-    sh('settings put global development_settings_enabled 1'); main(); sh(f'pm grant {P} android.permission.POST_NOTIFICATIONS')
-    say('conectar',tap('^Conectar')); time.sleep(3); shot('2-ajustes'); say(texts()[:40])
+    sh('settings put global development_settings_enabled 1'); main(); sh(f'pm grant {P} android.permission.POST_NOTIFICATIONS'); time.sleep(1)
+    say('conectar',tap('^Conectar$')); time.sleep(6); shot('2-ajustes'); say(texts()[:40]); say(sh('dumpsys activity activities | grep -E "topResumed|ResumedActivity"')); say(log('ActivityTaskManager.*(START|abort|Background)'))
+    if not any('eveloper' in t for t in texts()): sh('am start -a android.settings.APPLICATION_DEVELOPMENT_SETTINGS'); time.sleep(5); say('abierto a mano',texts()[:10])
     for _ in range(12):
         if any(re.search('Wireless debugging',t) for t in texts()): break
         sh('input swipe 540 1800 540 700 300'); time.sleep(1)
     say('entra',tap('^Wireless debugging')); time.sleep(2); say(texts()[:20])
     say('enciende',tap('Use wireless debugging')); time.sleep(2); say(texts()[:20])
-    tap('Always allow',3); say('permite',tap('^(Allow|ALLOW)',6)); time.sleep(3); shot('3-inalambrica'); say(texts()[:20])
+    tap('Always allow',3); say('permite',tap('(?i)^allow$',6)); time.sleep(3); shot('3-inalambrica'); say(texts()[:20])
     say('codigo',tap('Pair device with pairing code')); time.sleep(4); shot('4-codigo'); t=texts(); say(t)
     code=next((x for x in t if x and re.fullmatch(r'\d{6}',x)),None); say('CODIGO',code)
     sh('cmd statusbar expand-notifications'); time.sleep(3); shot('5-notificacion'); say(texts()[:30])
@@ -51,14 +52,14 @@ def b():
         tap('Escribe el código',3); say('segundo intento',tap('Escribir código',4))
     sh(f'input text {code}'); time.sleep(1); sh('input keyevent 66'); time.sleep(2); shot('6-escrito')
     tap('(?i)^(send|enviar)',3); time.sleep(20); shot('7-conectada'); say(texts()[:30])
-    say(log('BecasAuto|AnyAuto|PairingConn|Adb')); say('motor vivo:',sh('ps -A | grep becasauto_motor'))
+    say(log('BecasAuto|AnyAuto|PairingConn')); say('motor vivo:',sh('ps -A | grep becasauto_motor'))
 step('vinculacion real',b)
 def c():
     sh('cmd statusbar collapse')
     if 'becasauto_motor' not in sh('ps -A'):
         ap=sh(f'pm path {P}').split(':')[1]
         subprocess.run(['adb','shell',f"CLASSPATH='{ap}' setsid app_process /system/bin --nice-name=becasauto_motor {P}.MotorMain </dev/null >/dev/null 2>&1 &"],timeout=20); say('arranque manual')
-    main(); time.sleep(8); say('motor:',sh('ps -A | grep becasauto_motor')); shot('8-motor'); say(texts()); say(log('BecasAuto.motor|AnyAuto|AndroidRuntime'))
+    main(); time.sleep(8); say('motor:',sh('ps -A | grep becasauto_motor')); shot('8-motor'); say(texts()); say(log('BecasAuto.motor|AnyAuto|FATAL'))
 step('motor',c)
 def d():
     sh(f'am broadcast -n {P}/.Headless --ei w 1280 --ei h 720 --es app {P}/.HomeActivity'); time.sleep(8); car('9-auto-sin-ubicacion')
@@ -68,10 +69,11 @@ def d():
     for i in range(8): subprocess.run(['adb','emu','geo','fix',str(-78.48+i*0.0003),'-0.18','2800','8','40'],capture_output=True); time.sleep(1)
     time.sleep(1); car('12-auto-en-marcha'); say(log('auto en marcha|auto detenido'))
     for i in range(8): subprocess.run(['adb','emu','geo','fix','-78.47','-0.18','2800','8','0'],capture_output=True); time.sleep(1)
-    time.sleep(1); car('13-auto-detenido'); say(log('auto en marcha|auto detenido|headless|FATAL|AnyAuto.shell'))
+    time.sleep(1); car('13-auto-detenido'); say(log('auto en marcha|auto detenido|FATAL|AnyAuto.shell'))
 step('pantalla del auto',d)
 def e():
-    sh(f'am broadcast -n {P}/.Headless --ez stop true'); time.sleep(2); pid=sh(f'pidof {P}'); sh(f'am force-stop {P}'); time.sleep(4); say('tras cerrar, motor:',sh('ps -A | grep becasauto_motor')); sh('logcat -c'); main(); time.sleep(6); say(log('BecasAuto.motor|motor propio')); say(texts()[:8])
+    sh('am force-stop com.android.settings')
+    sh(f'am broadcast -n {P}/.Headless --ez stop true'); time.sleep(2); pid=sh(f'pidof {P}'); sh(f'am force-stop {P}'); time.sleep(4); say('tras cerrar, motor:',sh('ps -A | grep becasauto_motor')); main(); time.sleep(6); say(log('BecasAuto.motor|motor propio')); say(texts()[:8])
 step('reconecta tras cerrar la app',e)
 def f():
     say('instalar',tap('^Instalar$')); time.sleep(4); shot('14-instalador'); say(texts()[:20])
@@ -81,8 +83,8 @@ def f():
 step('instalar para el auto',f)
 def g():
     say(sh(f'dumpsys package {P} | grep WRITE_SECURE'))
-    sh('settings put global adb_wifi_enabled 0'); sh('pkill -f becasauto_motor'); time.sleep(3); say('muerto:',repr(sh('ps -A | grep becasauto_motor'))); sh('logcat -c'); main(); time.sleep(25)
+    sh('settings put global adb_wifi_enabled 0'); sh('pkill -f becasauto_motor'); time.sleep(3); say('muerto:',repr(sh('ps -A | grep becasauto_motor'))); main(); time.sleep(25)
     say('revive solo:',sh('ps -A | grep becasauto_motor')); say(texts()[:8]); say(log('BecasAuto.motor|motor propio')); say('wifi debug',sh('settings get global adb_wifi_enabled'))
 step('revive solo',g)
-say('\n===== cierres'); say(log('FATAL EXCEPTION|AndroidRuntime')[:6000])
+say('\n===== cierres'); say(log('E/AndroidRuntime')[:6000])
 subprocess.run('adb logcat -d > r/logcat.txt',shell=True); LOG.close()
