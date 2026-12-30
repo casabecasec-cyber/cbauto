@@ -1,0 +1,5 @@
+fetch-deps: resolved 36 modules (35 artifacts) -> /home/runner/work/cbauto/cbauto/libs/deps.lock
+fetch-deps: resolved 51 modules (49 artifacts) -> /home/runner/work/cbauto/cbauto/tools/merger/deps.lock
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+built /home/runner/work/cbauto/cbauto/becasauto.apk (2598 KB, minSdk 29, targetSdk 35)
