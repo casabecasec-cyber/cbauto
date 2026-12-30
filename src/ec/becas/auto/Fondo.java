@@ -34,9 +34,18 @@ final class Fondo extends View {
     private boolean moving;
     private int lines;
 
+    private boolean still;
+
     Fondo(Context c) {
         super(c);
         reload();
+    }
+
+    /** Sin animar: la pantalla del celular no gasta bateria en ello. */
+    Fondo still() {
+        still = true;
+        moving = false;
+        return this;
     }
 
     // ------------------------------------------------------------------ ajustes
@@ -94,7 +103,7 @@ final class Fondo extends View {
             city = BitmapFactory.decodeResource(getResources(), R.drawable.fondo_ciudad);
             car = BitmapFactory.decodeResource(getResources(), R.drawable.fondo_auto);
         }
-        moving = animated(c);
+        moving = animated(c) && !still;
         invalidate();
     }
 

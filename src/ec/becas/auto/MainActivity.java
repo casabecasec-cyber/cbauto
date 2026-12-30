@@ -333,6 +333,13 @@ public final class MainActivity extends Activity implements Shell.Listener {
                     break;
                 }
                 cards.addView(slim(Ui.icon(this, R.drawable.ic_check, Ui.accent(this)), null, "Motor activo"));
+                if (Motor.supported() && Motor.paired(this) && !Motor.usbDebug(this)) {
+                    cards.addView(card(R.drawable.ic_phone_alert, "Enciende Depuración por USB",
+                            "Sin ella, el motor se apaga cuando sales del WiFi y BecasAuto no funcionaría en el auto. "
+                                    + "En un Samsung puede impedirlo el Bloqueador automático (Ajustes → Seguridad y privacidad). "
+                                    + "Después de encenderla, abre BecasAuto y revisa que diga Motor activo.",
+                            Ui.filled(this, "Abrir Ajustes"), v -> openDebugging()));
+                }
                 break;
             case CONNECTING:
                 ProgressBar p = new ProgressBar(this);
@@ -544,7 +551,7 @@ public final class MainActivity extends Activity implements Shell.Listener {
         f.setLayoutParams(lp);
         f.setClipToOutline(true);
         f.setBackground(Ui.round(0xFF070316, dp(26)));
-        f.addView(new Fondo(this), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        f.addView(new Fondo(this).still(), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         f.addView(h);
         h.addView(Ui.text(this, "BecasAuto", 28, true, 0xFFFFFFFF));
         heroLine = Ui.text(this, "", 15, false, 0xFFFFFFFF);

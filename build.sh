@@ -23,7 +23,7 @@ JAR=$SDK/platforms/android-$COMPILE_SDK/android.jar
 
 APP_ID=ec.becas.auto
 TARGET_SDK=35
-VERSION_CODE=210
+VERSION_CODE=211
 VERSION_NAME=2.1
 APK=becasauto.apk
 

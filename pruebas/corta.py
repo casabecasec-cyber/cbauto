@@ -11,7 +11,11 @@ for _ in range(3):
     time.sleep(15)
 for p in ('ACCESS_FINE_LOCATION','ACCESS_COARSE_LOCATION','ACCESS_BACKGROUND_LOCATION','POST_NOTIFICATIONS'): sh(f'pm grant {P} android.permission.{p}')
 sh(f'am start -n {P}/.MainActivity'); time.sleep(6)
-ap=sh(f'pm path {P}').split(':')[1]
+ap=''
+for _ in range(6):
+    o=sh(f'pm path {P}')
+    if ':' in o: ap=o.split(':')[1]; break
+    say('pm path:',o); time.sleep(10)
 subprocess.run(['adb','shell',f"trap '' HUP; CLASSPATH='{ap}' setsid app_process /system/bin --nice-name=becasauto_motor {P}.MotorMain </dev/null >/dev/null 2>&1 & sleep 2"],timeout=60)
 time.sleep(8); say('motor',sh('ps -A | grep becasauto_motor'))
 sh(B+'--ez pc true'); time.sleep(5); o=sh(B+'--ez pc true'); pin=(re.findall(r'data="(\d{6})"',o) or ['000000'])[0]; say('PIN',pin,o[-120:])

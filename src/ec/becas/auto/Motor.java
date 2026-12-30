@@ -139,30 +139,30 @@ final class Motor {
                 Settings.Global.putInt(cr, WIFI_DEBUG, 1);
                 weTurnedItOn = true;
             }
-            int port = port(c, AdbMdns.SERVICE_TYPE_TLS_CONNECT, 15);
-            if (port <= 0) throw new Failure("No se encontró la depuración inalámbrica. Revisa que esté encendida.");
-            exempt();
-            Enlace adb = new Enlace(c);
-            adb.setTimeout(10, TimeUnit.SECONDS);
+            Enlace adb = connect(c);
             try {
-                if (!adb.connect(LOCAL, port)) throw new Failure("El celular no aceptó la conexión.");
-                String out = run(adb, command(c.getPackageCodePath()));
                 if (!alone(c)) {
-                    out += run(adb, "pm grant " + c.getPackageName() + " android.permission.WRITE_SECURE_SETTINGS");
+                    run(adb, "pm grant " + c.getPackageName() + " android.permission.WRITE_SECURE_SETTINGS");
                 }
+                if (alone(c)) {
+                    // que el emparejamiento no caduque a los siete dias
+                    Settings.Global.putLong(cr, "adb_allowed_connection_time", 0L);
+                    if (!usbDebug(c)) {
+                        // El motor es hijo de adbd: si al perder el WiFi no queda la depuracion USB, Android
+                        // cierra adbd y al motor con el. Y encenderla reinicia adbd: va ANTES de arrancarlo.
+                        adb.disconnect();
+                        Settings.Global.putInt(cr, Settings.Global.ADB_ENABLED, 1);
+                        Thread.sleep(3500);
+                        if (!debugOn(c)) Settings.Global.putInt(cr, WIFI_DEBUG, 1);
+                        adb = connect(c);
+                    }
+                }
+                String out = run(adb, command(c.getPackageCodePath()));
                 if (!out.trim().isEmpty()) Log.i(TAG, out.trim());
-            } catch (AdbPairingRequiredException e) {
-                prefs(c).edit().putBoolean(PAIRED, false).apply();
-                throw new Failure("El celular olvidó a BecasAuto. Hay que conectarla otra vez.");
             } finally {
                 adb.disconnect();
             }
             if (!Shell.await(15)) throw new Failure("El motor no respondió. Vuelve a intentar.");
-            if (alone(c)) {
-                Settings.Global.putInt(cr, Settings.Global.ADB_ENABLED, 1);
-                // que el emparejamiento no caduque a los siete dias
-                Settings.Global.putLong(cr, "adb_allowed_connection_time", 0L);
-            }
             return true;
         } catch (Failure e) {
             error = e.getMessage();
@@ -170,7 +170,8 @@ final class Motor {
             Log.w(TAG, "no arranco", t);
             error = "No se pudo arrancar (" + t.getClass().getSimpleName() + ").";
         } finally {
-            if (weTurnedItOn) {
+            // sin la depuracion USB, apagar la inalambrica apagaria tambien el motor
+            if (weTurnedItOn && usbDebug(c)) {
                 try {
                     Settings.Global.putInt(cr, WIFI_DEBUG, 0);
                 } catch (RuntimeException e) {
@@ -192,6 +193,26 @@ final class Motor {
         // al cerrarse la conexion llega un SIGHUP: se ignora, y la pausa le da tiempo a setsid
         return "trap '' HUP; CLASSPATH='" + apk + "' setsid app_process /system/bin --nice-name=" + NAME + " "
                 + MotorMain.class.getName() + " </dev/null >/dev/null 2>&1 & sleep 2";
+    }
+
+    /** Con la depuracion USB encendida, el motor sigue vivo al salir del WiFi. */
+    static boolean usbDebug(Context c) {
+        return Settings.Global.getInt(c.getContentResolver(), Settings.Global.ADB_ENABLED, 0) == 1;
+    }
+
+    private static Enlace connect(Context c) throws Exception {
+        int port = port(c, AdbMdns.SERVICE_TYPE_TLS_CONNECT, 15);
+        if (port <= 0) throw new Failure("No se encontró la depuración inalámbrica. Revisa que esté encendida.");
+        exempt();
+        Enlace adb = new Enlace(c);
+        adb.setTimeout(10, TimeUnit.SECONDS);
+        try {
+            if (!adb.connect(LOCAL, port)) throw new Failure("El celular no aceptó la conexión.");
+        } catch (AdbPairingRequiredException e) {
+            prefs(c).edit().putBoolean(PAIRED, false).apply();
+            throw new Failure("El celular olvidó a BecasAuto. Hay que conectarla otra vez.");
+        }
+        return adb;
     }
 
     private static String run(Enlace adb, String cmd) throws Exception {
